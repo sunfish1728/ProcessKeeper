@@ -3,3 +3,6 @@ obj/
 dist/
 *.user
 .vs/
+
+# 專案記憶檔不放進倉庫
+CLAUDE.md

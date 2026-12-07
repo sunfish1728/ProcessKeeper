@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 command -v dotnet >/dev/null || export PATH="/opt/dotnet:$PATH"
-VER=1.1.0
+VER=1.1.2
 WHAT="${1:-all}"
 D=dist
 mkdir -p "$D"

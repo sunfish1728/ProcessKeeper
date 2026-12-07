@@ -2,7 +2,7 @@
 chcp 65001 >nul
 rem 在 Windows 上建置 Windows 版（需要 .NET 8 SDK；安裝程式需要 NSIS）
 cd /d "%~dp0"
-set VER=1.1.0
+set VER=1.1.2
 echo [1/3] 自我測試
 dotnet run --project tests\ProcessKeeper.SelfTest -c Release || goto :err
 echo [2/3] 精簡版（需要 .NET 8 桌面執行環境 + ASP.NET Core 8 執行環境）

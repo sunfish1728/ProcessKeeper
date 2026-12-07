@@ -27,7 +27,7 @@ namespace ProcessKeeper.Web;
 public sealed class WebServer
 {
     public const int DefaultPort = ManagerSettings.DefaultWebPort;
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.2";
 
     public sealed record LoginBody(string? Password);
     public sealed record PasswordBody(string? Password);

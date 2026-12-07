@@ -1,5 +1,5 @@
 ; ProcessKeeper 程式守護管家 — Windows 安裝程式（NSIS）
-; 編譯：makensis -INPUTCHARSET UTF8 [-DLITE] -DVERSION=1.1.0 -DSRC_EXE=ProcessKeeper.exe -DOUT_FILE=xxx.exe installer.nsi
+; 編譯：makensis -INPUTCHARSET UTF8 [-DLITE] -DVERSION=1.1.2 -DSRC_EXE=ProcessKeeper.exe -DOUT_FILE=xxx.exe installer.nsi
 ; 安裝到使用者自己的資料夾（不需要系統管理員權限），資料存在 %APPDATA%\ProcessKeeper。
 
 Unicode true
@@ -7,7 +7,7 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
 !ifndef VERSION
-  !define VERSION "1.1.0"
+  !define VERSION "1.1.2"
 !endif
 !ifndef SRC_EXE
   !define SRC_EXE "ProcessKeeper.exe"

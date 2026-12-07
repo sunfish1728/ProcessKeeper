@@ -16,7 +16,7 @@ Linux 版有**原生桌面視窗**，背後由「背景管理器」負責守護�
 ### 方法一：.deb 安裝包（Ubuntu / Debian / 樹莓派 OS，建議）
 
 ```bash
-sudo apt install ./processkeeper_1.1.0_amd64.deb      # 樹莓派等 ARM 電腦用 _arm64.deb
+sudo apt install ./processkeeper_1.1.2_amd64.deb      # 樹莓派等 ARM 電腦用 _arm64.deb
 processkeeper install-service                          # 設定開機自動啟動（用自己的帳號執行，不要加 sudo）
 ```
 
@@ -55,6 +55,7 @@ tar -xzf ProcessKeeper_Linux_x64.tar.gz     # 樹莓派等 ARM 電腦用 Process
 2. 「誰可以開啟」改成「區網其他裝置也可以」→ 儲存
 3. 重新啟動管理器：`systemctl --user restart processkeeper`
 4. 手機開 `http://這台電腦的IP:5763`
+   手機版畫面（1.1.2）：下方「程式 / 事件 / 設定」分頁，點一下程式卡片就能看詳細資料與即時輸出，手機返回鍵會關掉目前頁面。操作說明見 [README.md](README.md#手機操作112-改版)。
 
 - 不想要網頁介面：視窗 →「設定」→ 取消勾選「開啟網頁管理介面」（桌面視窗與指令仍可使用）。
 - 想換連接埠：在設定中修改，或執行時加 `--port 數字`。

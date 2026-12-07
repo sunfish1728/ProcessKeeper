@@ -46,6 +46,15 @@ fi
 
 [ -f "$SRC" ] || { echo "找不到 $SRC，請在解壓縮後的資料夾中執行。"; exit 1; }
 
+# 精簡版：需要系統已安裝 ASP.NET Core 8 執行環境（會一併帶入 .NET 8 執行環境）
+if ! "$SRC" version >/dev/null 2>&1; then
+  echo "這台電腦還沒有安裝 .NET 8 執行環境，ProcessKeeper 無法執行。"
+  echo "  Ubuntu 22.04 以後：sudo apt install aspnetcore-runtime-8.0"
+  echo "  其他系統（含樹莓派 OS / Debian）：https://learn.microsoft.com/dotnet/core/install/linux"
+  echo "安裝好之後再執行一次 ./install.sh"
+  exit 1
+fi
+
 if [ "$MODE" = system ]; then
   [ "$(id -u)" = 0 ] || { echo "系統服務需要 root：sudo ./install.sh --system 你的帳號"; exit 1; }
   [ -n "$RUN_USER" ] || { echo "請指定要用哪個帳號執行：sudo ./install.sh --system 帳號（或 root）"; exit 1; }

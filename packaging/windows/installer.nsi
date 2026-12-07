@@ -54,7 +54,7 @@ VIAddVersionKey /LANG=1028 "LegalCopyright" "ProcessKeeper"
 !insertmacro MUI_LANGUAGE "TradChinese"
 
 !ifdef LITE
-; 輕量版需要先安裝 .NET 8 桌面執行環境 + ASP.NET Core 執行環境（網頁介面用）
+; 精簡版需要先安裝 .NET 8 桌面執行環境 + ASP.NET Core 執行環境（網頁介面用）
 Function CheckFramework
   StrCpy $1 ""
   FindFirst $0 $2 "$PROGRAMFILES64\dotnet\shared\Microsoft.WindowsDesktop.App\8.*"
@@ -68,7 +68,7 @@ Function CheckFramework
     StrCpy $1 "$1$\r$\n  • ASP.NET Core 8 執行環境（ASP.NET Core Runtime 8）"
   ${EndIf}
   ${If} $1 != ""
-    MessageBox MB_YESNO|MB_ICONEXCLAMATION "這是輕量版，需要先安裝：$1$\r$\n$\r$\n要開啟微軟的下載頁面嗎？（安裝完成後再執行一次這個安裝程式）$\r$\n$\r$\n如果不想另外安裝，請改用完整版安裝程式。" IDNO +2
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "ProcessKeeper 需要先安裝微軟的免費元件：$1$\r$\n$\r$\n要開啟微軟的下載頁面嗎？（請下載「Windows x64」版本，安裝完成後再執行一次這個安裝程式）" IDNO +2
       ExecShell "open" "https://dotnet.microsoft.com/download/dotnet/8.0"
     Abort
   ${EndIf}

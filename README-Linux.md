@@ -9,10 +9,14 @@ Linux 版有**原生桌面視窗**，背後由「背景管理器」負責守護�
 
 ## 安裝
 
+> ProcessKeeper 是「精簡版」：程式本身很小，但需要系統裝有 **.NET 8（ASP.NET Core 8 執行環境）**。
+> - Ubuntu 22.04 以後：用 .deb 安裝時會自動一起裝（或手動 `sudo apt install aspnetcore-runtime-8.0`）。
+> - 樹莓派 OS / Debian：官方套件來源沒有，請先照微軟說明安裝：https://learn.microsoft.com/dotnet/core/install/linux-debian
+
 ### 方法一：.deb 安裝包（Ubuntu / Debian / 樹莓派 OS，建議）
 
 ```bash
-sudo apt install ./processkeeper_1.0.0_amd64.deb      # 樹莓派等 ARM 電腦用 _arm64.deb
+sudo apt install ./processkeeper_1.1.0_amd64.deb      # 樹莓派等 ARM 電腦用 _arm64.deb
 processkeeper install-service                          # 設定開機自動啟動（用自己的帳號執行，不要加 sudo）
 ```
 
@@ -28,7 +32,8 @@ tar -xzf ProcessKeeper_Linux_x64.tar.gz     # 樹莓派等 ARM 電腦用 Process
 
 然後從應用程式選單開啟「ProcessKeeper」，或執行 `processkeeper gui`。
 
-- 不需要另外安裝 .NET，一個檔案就能跑。唯一需要的是系統的 OpenSSL（一般 Ubuntu / 樹莓派 OS 都已內建；若缺少，程式會告訴你要裝什麼）。
+- 需要先裝好 .NET 8 執行環境（見上方）；沒有的話 `./install.sh` 會告訴你怎麼裝。另外需要系統的 OpenSSL（一般都已內建）。
+- 如果 .NET 是裝在自己的家目錄（例如用 dotnet-install 腳本裝到 `~/.dotnet`），請設定環境變數 `DOTNET_ROOT=$HOME/.dotnet`。
 - 樹莓派、ARM 伺服器請用檔名有 `arm64` 的版本（需要 64 位元系統；可用 `uname -m` 確認，顯示 `aarch64` 即可）。
 - 只想先試試看、不要開機啟動：直接 `./processkeeper run`，按 Ctrl+C 結束。
 - 要管理需要 root 權限的程式：`sudo ./install.sh --system 你的帳號`（以系統服務執行）。

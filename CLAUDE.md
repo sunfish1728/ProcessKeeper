@@ -46,6 +46,16 @@ build.sh / build.bat
 - **輕量版 Windows 需要 .NET Desktop Runtime 8 + ASP.NET Core Runtime 8**（runtimeconfig 有三個 framework）；NSIS 輕量版會檢查兩者。
 - Linux 輕量 .deb 依賴 `aspnetcore-runtime-8.0`。
 
+## 只做精簡版（2026-12-07 使用者決定）
+- 使用者要求**只產生精簡版**（framework-dependent，不內含 .NET）。build.sh / build.bat 已移除完整版（self-contained）。
+- 產出：Windows `ProcessKeeper_Setup_<ver>.exe`（NSIS -DLITE，會檢查 Desktop + ASP.NET Core Runtime）、`dist/windows/ProcessKeeper.exe`；
+  Linux `processkeeper_<ver>_{amd64,arm64}.deb`（Depends aspnetcore-runtime-8.0）、`ProcessKeeper_Linux_{x64,arm64}.tar.gz`（install.sh 會先檢查 .NET）。
+- 要恢復完整版：publish 加回 `--self-contained true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`，NSIS 不加 -DLITE。
+
+## GitHub 倉庫
+- https://github.com/sunfish1728/ProcessKeeper（使用者的倉庫，2026-12-07 起使用）。雲端工作環境 clone 在 /home/user/processkeeper。
+- **每次完成工作都要 commit 並推上去**，避免再次遺失。
+
 ## 其他關鍵技術決定（沿用 1.0.0）
 - 狀態機：Stopped / Waiting / Running / Stopping / Restarting / Exited / Failed，所有狀態變化在 `_sync` 鎖內；Supervisor 每秒 tick。
 - UI 用輪詢（LogBuffer 與事件都有序號），不用回呼。

@@ -9,16 +9,19 @@
 
 | 檔案 | 說明 |
 |---|---|
-| `ProcessKeeper_Setup_1.1.0.exe` | **建議**。安裝版，雙擊安裝，不需要另外裝任何東西，不需要系統管理員權限 |
-| `ProcessKeeper_Setup_1.1.0_lite.exe` | 安裝版（輕量）。檔案很小，但電腦要先裝 .NET 8 桌面執行環境 + ASP.NET Core 8 執行環境 |
-| `standalone/ProcessKeeper.exe` | 免安裝版。放在哪裡就在哪裡用，設定存在程式旁的 `data` 資料夾 |
-| `lite/ProcessKeeper.exe` | 免安裝版（輕量），需要上面兩個 .NET 執行環境 |
+| `ProcessKeeper_Setup_1.1.0.exe` | **建議**。安裝版，雙擊安裝，不需要系統管理員權限 |
+| `windows/ProcessKeeper.exe` | 免安裝版。放在哪裡就在哪裡用，設定存在程式旁的 `data` 資料夾 |
+
+兩者都是**精簡版**：檔案很小（不到 1 MB），但電腦要先安裝微軟的兩個免費元件（只要裝一次）：
+- [.NET 8 桌面執行環境（.NET Desktop Runtime 8）](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [ASP.NET Core 8 執行環境（ASP.NET Core Runtime 8）](https://dotnet.microsoft.com/download/dotnet/8.0)（網頁管理介面用）
+
+都選「Windows x64」版本。安裝程式會先檢查，缺少時會提示並幫你開下載頁面。
 
 | | 安裝版 | 免安裝版 |
 |---|---|---|
 | 設定存放位置 | `%APPDATA%\ProcessKeeper` | 程式旁的 `data` 資料夾 |
 | 開始選單 / 解除安裝 | 有 | 沒有 |
-| 適合 | 一般使用 | 隨身碟、想整包帶著走 |
 
 ## 基本用法
 

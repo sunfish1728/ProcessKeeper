@@ -4,7 +4,9 @@ namespace ProcessKeeper.Core;
 
 public sealed class ManagerSettings
 {
-	public int Version { get; set; } = 1;
+	public const int DefaultWebPort = 5763;
+
+	public int Version { get; set; } = 2;
 
 
 	public bool StartWithWindows { get; set; }
@@ -26,12 +28,12 @@ public sealed class ManagerSettings
 	public int LogRetentionDays { get; set; } = 7;
 
 
-	public bool WebUiEnabled { get; set; }
+	public bool WebUiEnabled { get; set; } = true;
 
 	public string WebHost { get; set; } = "127.0.0.1";
 
 
-	public int WebPort { get; set; } = 8765;
+	public int WebPort { get; set; } = DefaultWebPort;
 
 
 	public string WebPasswordHash { get; set; } = "";

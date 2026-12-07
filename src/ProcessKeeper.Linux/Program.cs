@@ -70,7 +70,7 @@ internal class Program
 			case "version":
 			case "-v":
 			case "--version":
-				result = Cli.Print("ProcessKeeper 1.0.0");
+				result = Cli.Print("ProcessKeeper " + Paths.Version);
 				break;
 			case "--help":
 			case "-h":

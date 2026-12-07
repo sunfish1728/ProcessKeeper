@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,8 @@ namespace ProcessKeeper.App;
 internal sealed class MainForm : Form
 {
 	private readonly Supervisor _sup;
+
+	private readonly WebUiHost _web;
 
 	private readonly bool _launchedAtBoot;
 
@@ -134,6 +137,16 @@ internal sealed class MainForm : Form
 		_resumeIds = resumeIds;
 		_showEvent = showEvent;
 		_quitEvent = quitEvent;
+		_web = new WebUiHost(sup, new WindowsWebPlatform(sup, delegate
+		{
+			try
+			{
+				BeginInvoke(QuitSilently);
+			}
+			catch
+			{
+			}
+		}));
 		base.AutoScaleDimensions = new SizeF(96f, 96f);
 		base.AutoScaleMode = AutoScaleMode.Dpi;
 		Font = Ui.BaseFont;
@@ -229,7 +242,11 @@ internal sealed class MainForm : Form
 			}
 		});
 		tool.Items.Add(new ToolStripSeparator());
-		B("設定", "settings", "開機啟動、系統匣、匯入匯出…", delegate
+		B("網頁", "web", "用瀏覽器開啟網頁管理介面（手機也能用，需在設定中開放區網連線）", delegate
+		{
+			OpenWebUi();
+		});
+		B("設定", "settings", "開機啟動、網頁介面、系統匣、匯入匯出…", delegate
 		{
 			OpenSettings();
 		});
@@ -484,6 +501,10 @@ internal sealed class MainForm : Form
 			Font = new Font(Ui.BaseFont, FontStyle.Bold)
 		};
 		_trayMenu.Items.Add(value);
+		_trayMenu.Items.Add("開啟網頁管理介面", IconFactory.Glyph("web"), delegate
+		{
+			OpenWebUi();
+		});
 		_trayMenu.Items.Add(new ToolStripSeparator());
 		_trayMenu.Items.Add("全部啟動", IconFactory.Glyph("startall"), delegate
 		{
@@ -703,6 +724,7 @@ internal sealed class MainForm : Form
 			_sup.Find(resumeId)?.Start(0, "重新開啟後恢復");
 		}
 		_sup.RunAutoStart();
+		_ = _web.ApplyAsync();
 		RefreshGroups();
 		RefreshList(force: true);
 		UpdateStatus();
@@ -1191,14 +1213,40 @@ internal sealed class MainForm : Form
 
 	private void OpenSettings()
 	{
-		using SettingsForm settingsForm = new SettingsForm(_sup);
+		using SettingsForm settingsForm = new SettingsForm(_sup, _web);
 		settingsForm.ShowDialog(this);
 		AfterListChanged(null);
 	}
 
+	/// <summary>用預設瀏覽器開啟網頁管理介面；沒開啟就先問要不要開。</summary>
+	private async void OpenWebUi()
+	{
+		if (!_sup.Settings.WebUiEnabled)
+		{
+			if (!Ui.Confirm("網頁管理介面目前是關閉的。\n\n要開啟嗎？（預設只有這台電腦可以連線；要讓手機連線，請到「設定」開放區網並設定密碼）"))
+			{
+				return;
+			}
+			_sup.Settings.WebUiEnabled = true;
+			_sup.Save();
+		}
+		if (!_web.IsRunning)
+		{
+			Cursor = Cursors.WaitCursor;
+			await _web.ApplyAsync();
+			Cursor = Cursors.Default;
+		}
+		if (_web.Url == null)
+		{
+			Ui.Error("網頁管理介面無法啟動：" + (_web.LastError ?? "未知的原因"));
+			return;
+		}
+		Ui.OpenUrl(_web.Url);
+	}
+
 	private void ShowHelp()
 	{
-		Ui.Info("【基本用法】\n1. 按「新增」或把程式 / 腳本拖曳到清單中。\n2. 勾選「自動重啟」→ 程式崩潰時會自動重新開啟。\n3. 勾選「管理器開啟時自動啟動」，再到「設定」開啟「Windows 登入時自動啟動管理器」→ 開機就會自動執行。\n4. 「全部啟動 / 全部停止」會依上方「分組」篩選。\n\n【狀態說明】\n● 運行中\u3000◎ 等待啟動 / 等待重啟\u3000◇ 停止中\u3000○ 已停止 / 已結束\u3000▲ 失敗\n\n【小技巧】\n• 啟動延遲可以控制順序（例如資料庫先開）。\n• 健康檢查可以發現「沒當掉但已經卡死」的服務。\n• 關閉視窗時會縮小到右下角系統匣，雙擊圖示可再開啟。\n• 系統匣圖示：綠 = 正常、紅 = 有程式失敗、灰 = 都沒在跑。\n\n資料夾：" + _sup.Store.DataDir);
+		Ui.Info("【基本用法】\n1. 按「新增」或把程式 / 腳本拖曳到清單中。\n2. 勾選「自動重啟」→ 程式崩潰時會自動重新開啟。\n3. 勾選「管理器開啟時自動啟動」，再到「設定」開啟「Windows 登入時自動啟動管理器」→ 開機就會自動執行。\n4. 「全部啟動 / 全部停止」會依上方「分組」篩選。\n\n【狀態說明】\n● 運行中\u3000◎ 等待啟動 / 等待重啟\u3000◇ 停止中\u3000○ 已停止 / 已結束\u3000▲ 失敗\n\n【小技巧】\n• 啟動延遲可以控制順序（例如資料庫先開）。\n• 健康檢查可以發現「沒當掉但已經卡死」的服務。\n• 關閉視窗時會縮小到右下角系統匣，雙擊圖示可再開啟。\n• 系統匣圖示：綠 = 正常、紅 = 有程式失敗、灰 = 都沒在跑。\n• 按「網頁」可用瀏覽器管理（預設 http://127.0.0.1:5763）；到「設定」開放區網並設定密碼後，手機也能連線。\n\n資料夾：" + _sup.Store.DataDir);
 	}
 
 	private void OnFormKeyDown(object? sender, KeyEventArgs e)
@@ -1271,6 +1319,7 @@ internal sealed class MainForm : Form
 			_showWait?.Unregister(null);
 			_quitWait?.Unregister(null);
 			Cursor = Cursors.WaitCursor;
+			_web.Dispose();
 			try
 			{
 				_sup.Shutdown(stopAll);

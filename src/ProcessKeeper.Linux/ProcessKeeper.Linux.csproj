@@ -10,12 +10,10 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <Content Remove="wwwroot\**" />
-    <None Remove="wwwroot\**;Gui\icon.png" />
-    <EmbeddedResource Include="wwwroot\index.html" LogicalName="index.html" />
+    <None Remove="Gui\icon.png" />
     <EmbeddedResource Include="Gui\icon.png" LogicalName="icon.png" />
   </ItemGroup>
   <ItemGroup>
@@ -25,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ProcessKeeper.Core\ProcessKeeper.Core.csproj" />
+    <ProjectReference Include="..\ProcessKeeper.Web\ProcessKeeper.Web.csproj" />
   </ItemGroup>
 </Project>

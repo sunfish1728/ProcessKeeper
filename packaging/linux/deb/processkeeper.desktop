@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ProcessKeeper
+Name[zh_TW]=ProcessKeeper 程式守護管家
+Comment=Manage and keep your programs and scripts running
+Comment[zh_TW]=管理、守護你的程式與腳本（自動重啟、開機啟動）
+Exec=processkeeper gui
+Icon=processkeeper
+Terminal=false
+Categories=System;Monitor;Utility;
+Keywords=process;supervisor;daemon;restart;

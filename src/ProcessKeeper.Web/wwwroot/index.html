@@ -185,6 +185,7 @@ th.num { text-align: right; }
   .table-wrap { overflow-x: visible; }
 }
 @media (min-width: 761px) { .stats-m { display: none; } }
+body[data-os="windows"] .os-linux, body[data-os="linux"] .os-windows, body:not([data-os]) .os-windows { display: none !important; }
 </style>
 </head>
 <body>
@@ -226,8 +227,9 @@ th.num { text-align: right; }
     </table></div>
     <div id="emptyState" class="empty hidden">
       <h2>還沒有任何程式</h2>
-      <p class="muted">按「新增程式」選擇要守護的程式或腳本（.sh、.py、.js、執行檔、node / npm 指令…）。<br>也可以用指令新增：</p>
-      <pre class="mono">processkeeper add ~/bot/main.py --name 機器人 --autostart --start</pre>
+      <p class="muted os-linux">按「新增程式」選擇要守護的程式或腳本（.sh、.py、.js、執行檔、node / npm 指令…）。<br>也可以用指令新增：</p>
+      <pre class="mono os-linux">processkeeper add ~/bot/main.py --name 機器人 --autostart --start</pre>
+      <p class="muted os-windows">按「新增程式」選擇要守護的程式或腳本（.exe、.bat、.cmd、.ps1、.py、.js、.jar…）。</p>
     </div>
   </div>
 
@@ -261,13 +263,16 @@ th.num { text-align: right; }
       <div class="form" data-epane="basic">
         <label>名稱</label><div class="field"><input type="text" id="f_name" placeholder="例如：我的機器人"></div>
         <label>分組</label><div class="field"><input type="text" id="f_group" list="groupList" placeholder="可留空"><datalist id="groupList"></datalist><div class="hint">同一分組的程式可以一起啟動 / 停止。</div></div>
-        <label>程式 / 腳本</label><div class="field"><div class="row"><input type="text" id="f_path" class="mono" placeholder="/home/me/app/main.py 或 node、npm 等指令"><button class="btn" data-browse="f_path" data-mode="file">瀏覽…</button></div>
-          <div class="hint">.sh → bash、.py → python3、.js → node、.jar → java；執行檔直接執行；也可以直接填指令名稱。</div></div>
+        <label>程式 / 腳本</label><div class="field"><div class="row"><input type="text" id="f_path" class="mono" placeholder="/home/me/app/main.py 或 node、npm 等指令" data-win-placeholder="C:\Tools\app.exe 或 python、node 等指令"><button class="btn" data-browse="f_path" data-mode="file">瀏覽…</button></div>
+          <div class="hint os-linux">.sh → bash、.py → python3、.js → node、.jar → java；執行檔直接執行；也可以直接填指令名稱。</div>
+          <div class="hint os-windows">.bat / .cmd → cmd、.ps1 → PowerShell、.py → python、.js → node、.jar → java、.vbs → cscript；.exe 直接執行。</div></div>
         <label>啟動參數</label><div class="field"><input type="text" id="f_args" class="mono" placeholder="例如：start 或 --port 8080"></div>
         <label>工作目錄</label><div class="field"><div class="row"><input type="text" id="f_cwd" class="mono" placeholder="空白 = 程式所在資料夾"><button class="btn" data-browse="f_cwd" data-mode="dir">瀏覽…</button></div></div>
-        <label>直譯器（可選）</label><div class="field"><div class="row"><input type="text" id="f_interp" class="mono" placeholder="例如 /home/me/venv/bin/python"><button class="btn" data-browse="f_interp" data-mode="file">瀏覽…</button></div>
+        <label>直譯器（可選）</label><div class="field"><div class="row"><input type="text" id="f_interp" class="mono" placeholder="例如 /home/me/venv/bin/python" data-win-placeholder="例如 C:\Python312\python.exe"><button class="btn" data-browse="f_interp" data-mode="file">瀏覽…</button></div>
           <div class="hint">空白 = 依副檔名自動判斷。可指定 Python 虛擬環境。</div></div>
         <label>輸出編碼</label><div class="field"><select id="f_enc"><option value="Auto">自動判斷（建議）</option><option value="Utf8">UTF-8</option><option value="ConsoleOem">主控台預設</option><option value="SystemAnsi">系統預設</option></select></div>
+        <label class="os-windows">視窗</label><div class="field os-windows"><select id="f_wmode"><option value="HiddenCapture">隱藏視窗，並在管理器中顯示輸出（建議）</option><option value="Visible">顯示程式自己的視窗</option></select>
+          <div class="check" style="margin-top:6px"><input type="checkbox" id="f_admin"><label for="f_admin">以系統管理員身分執行</label></div></div>
         <label>備註</label><div class="field"><textarea id="f_notes"></textarea></div>
         <label>實際命令</label><div class="field"><div class="preview mono" id="f_preview">（請先填寫程式）</div></div>
       </div>
@@ -283,7 +288,7 @@ th.num { text-align: right; }
         <label>重啟前等待</label><div class="field"><div class="row"><input type="number" id="f_rdelay" min="0" max="3600"> 秒</div></div>
         <label>防止無限重啟</label><div class="field"><div class="row">在 <input type="number" id="f_window" min="1" max="1440"> 分鐘內最多重啟 <input type="number" id="f_max" min="0" max="10000"> 次</div><div class="hint">超過就放棄並標示為「失敗」（0 = 不限次數）。</div></div>
         <h4>停止</h4>
-        <label>停止時等待</label><div class="field"><div class="row"><input type="number" id="f_stop" min="1" max="300"> 秒後強制結束</div><div class="hint">停止時會先送出「請結束」信號（SIGTERM），讓程式有機會存檔收尾。</div></div>
+        <label>停止時等待</label><div class="field"><div class="row"><input type="number" id="f_stop" min="1" max="300"> 秒後強制結束</div><div class="hint os-linux">停止時會先送出「請結束」信號（SIGTERM），讓程式有機會存檔收尾。</div><div class="hint os-windows">停止時會先請程式正常結束（關閉視窗 / Ctrl+C），逾時才強制結束。</div></div>
       </div>
       <div class="form hidden" data-epane="monitor">
         <h4>健康檢查（程式活著，但服務可能已經卡死）</h4>
@@ -293,6 +298,7 @@ th.num { text-align: right; }
         <label>啟動緩衝</label><div class="field"><div class="row">啟動後 <input type="number" id="f_hgrace" min="0"> 秒才開始檢查</div></div>
         <h4>資源與定時重啟（0 = 關閉）</h4>
         <label>記憶體上限</label><div class="field"><div class="row"><input type="number" id="f_mem" min="0"> MB，超過就重啟</div></div>
+        <label class="os-windows">視窗無回應</label><div class="field os-windows"><div class="row"><input type="number" id="f_hang" min="0" max="3600"> 秒，超過就重啟（僅限有視窗的程式）</div></div>
         <label>定時重啟</label><div class="field"><div class="row">每運行 <input type="number" id="f_periodic" min="0" step="0.5"> 小時重啟一次</div></div>
         <label>每日重啟</label><div class="field"><div class="row"><input type="checkbox" id="f_dailyOn"> 每天 <input type="time" id="f_daily" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel)"> 重啟</div></div>
       </div>
@@ -315,7 +321,7 @@ th.num { text-align: right; }
     <div class="body">
       <div class="row" style="margin-bottom:8px"><button class="btn" id="fsUp">↑ 上一層</button><input type="text" id="fsPath" class="mono" style="flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)"><button class="btn" id="fsGo">前往</button></div>
       <div class="fs-list" id="fsList"></div>
-      <div class="small muted" style="margin-top:6px">綠色粗體 = 有執行權限的檔案</div>
+      <div class="small muted" style="margin-top:6px"><span class="os-linux">綠色粗體 = 有執行權限的檔案</span><span class="os-windows">綠色粗體 = 可以執行的檔案（.exe、.bat、.ps1、.py…）</span></div>
     </div>
     <div class="foot"><button class="btn" data-close>取消</button><button class="btn primary hidden" id="fsPickDir">選擇這個資料夾</button></div>
   </div>
@@ -331,7 +337,8 @@ th.num { text-align: right; }
         <label>目前狀態</label><div class="field"><div id="s_service"></div>
           <div class="row" style="margin-top:6px"><button class="btn" id="btnServiceInstall">設定為開機自動啟動</button><button class="btn danger" id="btnServiceRemove">取消開機啟動</button></div>
           <div class="outbox hidden" id="s_serviceOut"></div>
-          <div class="hint">使用 systemd 使用者服務。需要管理 root 權限的程式時，可改在終端機執行：<span class="mono">sudo processkeeper install-service --system --user 帳號</span></div></div>
+          <div class="hint os-linux">使用 systemd 使用者服務。需要管理 root 權限的程式時，可改在終端機執行：<span class="mono">sudo processkeeper install-service --system --user 帳號</span></div>
+          <div class="hint os-windows">登入 Windows 時自動執行 ProcessKeeper。需要以系統管理員身分開機啟動，請在 ProcessKeeper 視窗的「設定」中設定。</div></div>
         <h4>網頁存取</h4>
         <label>誰可以開啟</label><div class="field"><select id="s_host"><option value="127.0.0.1">只有這台電腦（127.0.0.1，最安全）</option><option value="0.0.0.0">區網其他裝置也可以（手機、其他電腦，需設定密碼）</option></select></div>
         <label>連接埠</label><div class="field"><input type="number" id="s_port" min="1" max="65535" style="width:120px"><div class="hint">修改監聽位址或連接埠後，需要重新啟動管理器才會生效。</div></div>
@@ -702,6 +709,7 @@ const FIELDS = [
   ["f_rdelay", "restartDelaySeconds"], ["f_window", "restartWindowMinutes"], ["f_max", "maxRestarts"], ["f_stop", "stopTimeoutSeconds"],
   ["f_htype", "healthCheck"], ["f_htarget", "healthTarget"], ["f_hint", "healthIntervalSeconds"], ["f_hfail", "healthFailThreshold"],
   ["f_hgrace", "healthGraceSeconds"], ["f_mem", "memoryLimitMB"], ["f_periodic", "periodicRestartHours"],
+  ["f_wmode", "windowMode"], ["f_admin", "runAsAdmin"], ["f_hang", "notRespondingSeconds"],
 ];
 
 function fillForm(c) {
@@ -826,13 +834,20 @@ $$("[data-browse]").forEach(b => b.addEventListener("click", () => {
   $("#fsPickDir").classList.toggle("hidden", fsMode !== "dir");
   const cur = $("#" + fsTarget).value.trim() || $("#f_path").value.trim();
   $("#fsDlg").classList.remove("hidden");
-  loadFs(cur.startsWith("/") ? cur : "");
+  loadFs(isAbsPath(cur) ? cur : "");
 }));
+const isWin = () => document.body.dataset.os === "windows";
+function isAbsPath(p) { return isWin() ? /^[A-Za-z]:[\\/]/.test(p) || p.startsWith("\\\\") : p.startsWith("/"); }
+function joinPath(dir, name) {
+  if (!dir) return name;                       // Windows 磁碟機清單
+  const sep = isWin() ? "\\" : "/";
+  return (dir.endsWith(sep) || dir.endsWith("/") ? dir : dir + sep) + name;
+}
 async function loadFs(path) {
   try {
     const d = await api("GET", "/api/fs?path=" + encodeURIComponent(path || ""));
     fsCurrent = d.path;
-    $("#fsPath").value = d.path;
+    $("#fsPath").value = d.path || "（磁碟機）";
     $("#fsUp").disabled = !d.parent;
     $("#fsUp").dataset.parent = d.parent || "";
     const list = $("#fsList");
@@ -843,7 +858,7 @@ async function loadFs(path) {
       div.className = "fs-item" + (e.exec && !e.dir ? " exec" : "");
       div.innerHTML = `<span class="ico">${e.dir ? "📁" : "📄"}</span><span class="nm">${esc(e.name)}</span>`;
       div.addEventListener("click", () => {
-        const full = (d.path === "/" ? "" : d.path) + "/" + e.name;
+        const full = joinPath(d.path, e.name);
         if (e.dir) loadFs(full);
         else { $("#" + fsTarget).value = full; $("#fsDlg").classList.add("hidden"); $("#" + fsTarget).dispatchEvent(new Event("change")); schedulePreview(); }
       });
@@ -853,7 +868,7 @@ async function loadFs(path) {
   } catch (e) { toast("無法讀取資料夾", e.message, "Error"); }
 }
 $("#fsUp").addEventListener("click", () => loadFs($("#fsUp").dataset.parent));
-$("#fsGo").addEventListener("click", () => loadFs($("#fsPath").value));
+$("#fsGo").addEventListener("click", () => loadFs($("#fsPath").value === "（磁碟機）" ? "::drives" : $("#fsPath").value));
 $("#fsPath").addEventListener("keydown", e => { if (e.key === "Enter") loadFs($("#fsPath").value); });
 $("#fsPickDir").addEventListener("click", () => { $("#" + fsTarget).value = fsCurrent; $("#fsDlg").classList.add("hidden"); schedulePreview(); });
 
@@ -863,6 +878,7 @@ async function loadSettings() {
     const s = S.settings = await api("GET", "/api/settings");
     $("#hostInfo").textContent = `${s.user}@${s.hostname}` + (s.isRoot ? "（root）" : "");
     $("#s_service").textContent = s.service + (s.underSystemd ? "　· 目前由服務執行" : "");
+    setOs(s.os);
     $("#s_host").value = s.webHost === "0.0.0.0" ? "0.0.0.0" : "127.0.0.1";
     $("#s_port").value = s.webPort;
     $("#s_stopAll").checked = s.stopAllOnExit;
@@ -926,10 +942,19 @@ $("#importFile").addEventListener("change", async e => {
 });
 $("#btnLogout").addEventListener("click", async () => { await api("POST", "/api/logout").catch(() => {}); location.reload(); });
 
+// ───────── 作業系統（Windows / Linux 顯示不同的說明） ─────────
+function setOs(os) {
+  if (!os || document.body.dataset.os === os) return;
+  document.body.dataset.os = os;
+  if (os === "windows")
+    document.querySelectorAll("[data-win-placeholder]").forEach(el => el.placeholder = el.dataset.winPlaceholder);
+}
+
 // ───────── 啟動 ─────────
 (async () => {
   try {
     const st = await api("GET", "/api/auth-state");
+    setOs(st.os);
     if (!st.authorized) { showLogin(); return; }
   } catch (e) { renderChips(e.message); }
   await refresh();

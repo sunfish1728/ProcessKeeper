@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows.Forms;
 using ProcessKeeper.Core;
+using ProcessKeeper.Web;
 
 namespace ProcessKeeper.App;
 
@@ -51,8 +52,44 @@ internal sealed class SettingsForm : Form
 
 	private readonly NumericUpDown _keepDays = FormGrid.Num(1m, 3650m, 7m);
 
-	public SettingsForm(Supervisor sup)
+	private readonly WebUiHost _web;
+
+	private readonly CheckBox _webOn = new CheckBox
 	{
+		Text = "開啟網頁管理介面（用瀏覽器 / 手機管理）",
+		AutoSize = true
+	};
+
+	private readonly ComboBox _webHost = new ComboBox
+	{
+		DropDownStyle = ComboBoxStyle.DropDownList,
+		Width = 340
+	};
+
+	private readonly NumericUpDown _webPort = FormGrid.Num(1m, 65535m, ManagerSettings.DefaultWebPort);
+
+	private readonly TextBox _webPw = new TextBox
+	{
+		UseSystemPasswordChar = true,
+		Width = 180,
+		PlaceholderText = "至少 6 個字元"
+	};
+
+	private readonly Label _webPwState = new Label
+	{
+		AutoSize = true,
+		ForeColor = Ui.Gray
+	};
+
+	private readonly Label _webState = new Label
+	{
+		AutoSize = true,
+		MaximumSize = new Size(440, 0)
+	};
+
+	public SettingsForm(Supervisor sup, WebUiHost web)
+	{
+		_web = web;
 		Supervisor sup2 = sup;
 		SettingsForm settingsForm = this;
 		_sup = sup2;
@@ -61,7 +98,7 @@ internal sealed class SettingsForm : Form
 		Font = Ui.BaseFont;
 		Text = "設定";
 		base.StartPosition = FormStartPosition.CenterParent;
-		base.Size = new Size(660, 660);
+		base.Size = new Size(680, 760);
 		MinimumSize = new Size(520, 460);
 		base.ShowInTaskbar = false;
 		base.MinimizeBox = false;
@@ -77,6 +114,47 @@ internal sealed class SettingsForm : Form
 		formGrid.Full(_closeToTray);
 		formGrid.Full(_stopOnExit, "不勾選時，程式會在管理器關閉後繼續運行，下次開啟管理器會自動重新接管。\n注意：「隱藏視窗並擷取輸出」的程式在管理器關閉後可能因無法輸出而結束。");
 		formGrid.Full(_notify);
+		formGrid.Section("網頁管理介面");
+		formGrid.Full(_webOn);
+		_webHost.Items.AddRange(new object[2] { "只有這台電腦（127.0.0.1，最安全）", "區網其他裝置也可以（手機、其他電腦，需設定密碼）" });
+		formGrid.Row("誰可以開啟", _webHost);
+		formGrid.Row("連接埠", _webPort, $"預設 {ManagerSettings.DefaultWebPort}。開放區網時，Windows 防火牆可能會詢問是否允許，請選「允許」。");
+		Button setPw = new Button
+		{
+			Text = "設定密碼",
+			AutoSize = true
+		};
+		Button clearPw = new Button
+		{
+			Text = "移除密碼",
+			AutoSize = true
+		};
+		formGrid.Row("管理密碼", FormGrid.Inline(_webPw, setPw, clearPw));
+		formGrid.Full(_webPwState);
+		LinkLabel openWeb = new LinkLabel
+		{
+			Text = "在瀏覽器開啟",
+			AutoSize = true
+		};
+		formGrid.Row("目前狀態", FormGrid.Inline(_webState, openWeb));
+		setPw.Click += delegate
+		{
+			settingsForm.SetWebPassword(settingsForm._webPw.Text);
+		};
+		clearPw.Click += delegate
+		{
+			if (Ui.Confirm("確定要移除網頁密碼嗎？"))
+			{
+				settingsForm.SetWebPassword("");
+			}
+		};
+		openWeb.LinkClicked += delegate
+		{
+			if (settingsForm._web.Url != null)
+			{
+				Ui.OpenUrl(settingsForm._web.Url);
+			}
+		};
 		formGrid.Section("記錄");
 		formGrid.Row("記錄檔保留", FormGrid.Inline(_keepDays, FormGrid.L("天")));
 		formGrid.Section("資料");
@@ -115,6 +193,15 @@ internal sealed class SettingsForm : Form
 		_stopOnExit.Checked = settings.StopAllOnExit;
 		_notify.Checked = settings.ShowNotifications;
 		_keepDays.Value = Math.Clamp(settings.LogRetentionDays, 1, 3650);
+		_webOn.Checked = settings.WebUiEnabled;
+		_webHost.SelectedIndex = ((!WebServer.IsLoopbackHost(settings.WebHost)) ? 1 : 0);
+		_webPort.Value = Math.Clamp(settings.WebPort, 1, 65535);
+		_webOn.CheckedChanged += delegate
+		{
+			settingsForm._webHost.Enabled = settingsForm._webPort.Enabled = settingsForm._webOn.Checked;
+		};
+		_webHost.Enabled = _webPort.Enabled = _webOn.Checked;
+		UpdateWebState();
 		_boot.CheckedChanged += delegate
 		{
 			settingsForm._bootAdmin.Enabled = settingsForm._boot.Checked;
@@ -182,9 +269,67 @@ internal sealed class SettingsForm : Form
 		settings.StopAllOnExit = _stopOnExit.Checked;
 		settings.ShowNotifications = _notify.Checked;
 		settings.LogRetentionDays = (int)_keepDays.Value;
+		string webHost = ((_webHost.SelectedIndex == 1) ? "0.0.0.0" : "127.0.0.1");
+		if (_webOn.Checked && webHost == "0.0.0.0" && string.IsNullOrEmpty(settings.WebPasswordHash))
+		{
+			Ui.Error("要讓區網其他裝置連線，請先設定管理密碼。");
+			return;
+		}
+		bool webChanged = settings.WebUiEnabled != _webOn.Checked || settings.WebHost != webHost || settings.WebPort != (int)_webPort.Value;
+		settings.WebUiEnabled = _webOn.Checked;
+		settings.WebHost = webHost;
+		settings.WebPort = (int)_webPort.Value;
 		_sup.Save();
+		if (webChanged || (settings.WebUiEnabled && !_web.IsRunning))
+		{
+			_ = _web.ApplyAsync();
+		}
 		base.DialogResult = DialogResult.OK;
 		Close();
+	}
+
+	private void UpdateWebState()
+	{
+		ManagerSettings settings = _sup.Settings;
+		_webPwState.Text = (string.IsNullOrEmpty(settings.WebPasswordHash) ? "尚未設定密碼（網頁只能從這台電腦開啟）。" : "已設定密碼。");
+		if (_web.Url != null)
+		{
+			_webState.Text = "執行中：" + _web.Url;
+			_webState.ForeColor = Ui.Green;
+		}
+		else
+		{
+			_webState.Text = (settings.WebUiEnabled ? ("沒有在執行" + ((_web.LastError != null) ? ("：" + _web.LastError) : "")) : "已關閉");
+			_webState.ForeColor = (settings.WebUiEnabled ? Ui.Red : Ui.Gray);
+		}
+	}
+
+	private void SetWebPassword(string pw)
+	{
+		ManagerSettings settings = _sup.Settings;
+		if (pw.Length == 0)
+		{
+			if (!WebServer.IsLoopbackHost(settings.WebHost))
+			{
+				Ui.Error("目前開放區網連線，不能移除密碼。請先把「誰可以開啟」改回「只有這台電腦」並按確定。");
+				return;
+			}
+			settings.WebPasswordHash = "";
+		}
+		else
+		{
+			if (pw.Length < 6)
+			{
+				Ui.Error("密碼至少需要 6 個字元。");
+				return;
+			}
+			settings.WebPasswordHash = PasswordHash.Create(pw);
+		}
+		_sup.Save();
+		_sup.AddEvent(EventLevel.Info, "", (pw.Length == 0) ? "已移除網頁密碼" : "已設定網頁密碼");
+		_webPw.Text = "";
+		UpdateWebState();
+		Ui.Info((pw.Length == 0) ? "已移除密碼。" : "已設定密碼。");
 	}
 
 	private void Export()

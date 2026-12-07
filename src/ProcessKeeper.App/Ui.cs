@@ -139,6 +139,21 @@ internal static class Ui
 		}
 	}
 
+	public static void OpenUrl(string url)
+	{
+		try
+		{
+			Process.Start(new ProcessStartInfo(url)
+			{
+				UseShellExecute = true
+			});
+		}
+		catch (Exception ex)
+		{
+			Error("無法開啟瀏覽器：" + ex.Message + "\n\n請自行開啟：" + url);
+		}
+	}
+
 	public static void Error(string msg)
 	{
 		MessageBox.Show(msg, "ProcessKeeper", MessageBoxButtons.OK, MessageBoxIcon.Hand);

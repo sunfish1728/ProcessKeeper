@@ -6,7 +6,7 @@ namespace ProcessKeeper.Linux;
 
 internal static class Paths
 {
-	public const string Version = "1.0.0";
+	public const string Version = ProcessKeeper.Web.WebServer.Version;
 
 	public static string Home
 	{
@@ -66,17 +66,5 @@ internal static class Paths
 		return "\"" + text + "\"";
 	}
 
-	public static bool IsLoopbackHost(string host)
-	{
-		switch (host)
-		{
-		case "127.0.0.1":
-		case "localhost":
-		case "::1":
-		case "[::1]":
-			return true;
-		default:
-			return false;
-		}
-	}
+	public static bool IsLoopbackHost(string host) => ProcessKeeper.Web.WebServer.IsLoopbackHost(host);
 }

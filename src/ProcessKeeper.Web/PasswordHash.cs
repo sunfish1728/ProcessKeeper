@@ -2,9 +2,9 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ProcessKeeper.Linux;
+namespace ProcessKeeper.Web;
 
-internal static class PasswordHash
+public static class PasswordHash
 {
 	public static string Create(string password)
 	{

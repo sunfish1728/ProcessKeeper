@@ -67,11 +67,8 @@ public sealed class ConfigStore
 				ManagerSettings managerSettings = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(ConfigPath), Json.Options);
 				if (managerSettings != null)
 				{
-					ManagerSettings managerSettings2 = managerSettings;
-					if (managerSettings2.Apps == null)
-					{
-						List<AppConfig> list2 = (managerSettings2.Apps = new List<AppConfig>());
-					}
+					managerSettings.Apps ??= new List<AppConfig>();
+					Migrate(managerSettings);
 					return managerSettings;
 				}
 			}
@@ -88,6 +85,20 @@ public sealed class ConfigStore
 			LastLoadError = ex.Message;
 		}
 		return new ManagerSettings();
+	}
+
+	/// <summary>
+	/// 舊版設定升級：
+	///  v1 → v2（1.1.0）：網頁介面預設連接埠由 8765 改為 5763，並預設開啟（只限本機）。
+	/// </summary>
+	public static void Migrate(ManagerSettings s)
+	{
+		if (s.Version < 2)
+		{
+			if (s.WebPort == 8765) s.WebPort = ManagerSettings.DefaultWebPort;
+			s.WebUiEnabled = true;
+			s.Version = 2;
+		}
 	}
 
 	public void Save(ManagerSettings settings)

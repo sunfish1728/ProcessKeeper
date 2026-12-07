@@ -49,7 +49,7 @@ internal sealed class SettingsWindow : Window
 		HorizontalAlignment = HorizontalAlignment.Stretch
 	};
 
-	private readonly NumericUpDown _port = FormGrid.Num(1m, 65535m, 8765m);
+	private readonly NumericUpDown _port = FormGrid.Num(1m, 65535m, 5763m);
 
 	private readonly TextBox _pw = new TextBox
 	{
@@ -265,7 +265,7 @@ internal sealed class SettingsWindow : Window
 			JsonNode jsonNode = await _api.Send(HttpMethod.Put, "/api/settings", new
 			{
 				webHost = ((_host.SelectedIndex == 1) ? "0.0.0.0" : "127.0.0.1"),
-				webPort = (int)_port.Value.GetValueOrDefault(8765m),
+				webPort = (int)_port.Value.GetValueOrDefault(5763m),
 				stopAllOnExit = _stopAll.IsChecked.GetValueOrDefault(),
 				logRetentionDays = (int)_keep.Value.GetValueOrDefault(7m),
 				webUiEnabled = _webOn.IsChecked.GetValueOrDefault()

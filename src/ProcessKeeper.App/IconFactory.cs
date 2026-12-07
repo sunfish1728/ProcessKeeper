@@ -57,7 +57,16 @@ internal static class IconFactory
 		{
 			graphics.SmoothingMode = SmoothingMode.AntiAlias;
 			graphics.Clear(Color.Transparent);
-			if (kind != null)
+			if (kind == "web")
+			{
+				// 地球：網頁管理介面
+				using Pen web = P(Ui.Blue, 2.6f);
+				graphics.DrawEllipse(web, 3f, 3f, 26f, 26f);
+				graphics.DrawEllipse(web, 10f, 3f, 12f, 26f);
+				graphics.DrawLine(web, 3.5f, 12f, 28.5f, 12f);
+				graphics.DrawLine(web, 3.5f, 20f, 28.5f, 20f);
+			}
+			else if (kind != null)
 			{
 				switch (kind.Length)
 				{

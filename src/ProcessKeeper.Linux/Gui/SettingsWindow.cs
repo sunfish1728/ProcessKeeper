@@ -40,7 +40,7 @@ internal sealed class SettingsWindow : Window
 
 	private readonly CheckBox _webOn = new CheckBox
 	{
-		Content = "開啟網頁管理介面（用手機 / 其他電腦的瀏覽器管理）"
+		Content = "開啟網頁管理介面（用瀏覽器 / 手機管理）"
 	};
 
 	private readonly ComboBox _host = new ComboBox
@@ -113,8 +113,20 @@ internal sealed class SettingsWindow : Window
 			await Shutdown();
 		};
 		formGrid.Row("", button3, "關掉這個視窗不會影響被管理的程式；只有按這個按鈕才會真正關閉背景管理器。");
-		formGrid.Section("網頁管理介面（選用）");
-		formGrid.Full(_webOn);
+		formGrid.Section("網頁管理介面");
+		formGrid.Full(_webOn, "預設開啟，網址 http://127.0.0.1:5763（只有這台電腦能開）。");
+		Button openWeb = new Button
+		{
+			Content = "在瀏覽器開啟"
+		};
+		openWeb.Click += delegate
+		{
+			if (_api.Info?.Url is string url)
+			{
+				Ui.OpenPath(url);
+			}
+		};
+		formGrid.Row("", openWeb);
 		formGrid.Row("誰可以開啟", _host);
 		formGrid.Row("連接埠", _port, "修改監聽位址或連接埠後，需要重新啟動背景管理器才會生效。");
 		Button button4 = new Button

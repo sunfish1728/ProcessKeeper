@@ -889,9 +889,15 @@ internal sealed class MainWindow : Window
 		{
 			return;
 		}
-		_outputSeq = outputResponse.Last;
+		// 兩個輪詢同時進行時可能拿到同一批資料，只加入比目前更新的行
+		long seen = _outputSeq;
+		_outputSeq = Math.Max(_outputSeq, outputResponse.Last);
 		foreach (OutputLine line in outputResponse.Lines)
 		{
+			if (line.Seq <= seen)
+			{
+				continue;
+			}
 			_outputLines.Add(line.T + " " + (line.Err ? "! " : "") + line.Text);
 		}
 		if (_outputLines.Count > 3000)

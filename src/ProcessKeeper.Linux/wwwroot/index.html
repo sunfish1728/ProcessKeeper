@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProcessKeeper</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --panel2: #f9fafb; --text: #1f2328; --muted: #6b7280; --line: #e3e6ea;
+  --green: #16805c; --green-bg: #e3f4ec; --orange: #b86e00; --orange-bg: #fdf1dc; --red: #c62828; --red-bg: #fde7e7;
+  --gray: #6e6e6e; --gray-bg: #eef0f2; --blue: #1e64c8; --blue-bg: #e6effc;
+  --console-bg: #1e1e1e; --console-text: #dcdcdc; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1d2024; --panel2: #23272c; --text: #e6e8eb; --muted: #9aa3ad; --line: #30353b;
+    --green: #3ec28f; --green-bg: #173229; --orange: #e9a23b; --orange-bg: #3a2c15; --red: #ff6b6b; --red-bg: #3c1d1f;
+    --gray: #a0a7af; --gray-bg: #2a2f35; --blue: #6aa7ff; --blue-bg: #1d2b44; --console-bg: #0f1113; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--blue); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.mono { font-family: ui-monospace, "Cascadia Mono", "Noto Sans Mono CJK TC", Consolas, monospace; }
+
+/* ── 頂部 ── */
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.logo svg { width: 26px; height: 26px; }
+.host { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.chip { padding: 2px 10px; border-radius: 99px; font-size: 12px; background: var(--gray-bg); color: var(--gray); white-space: nowrap; }
+.chip.green { background: var(--green-bg); color: var(--green); }
+.chip.red { background: var(--red-bg); color: var(--red); }
+.chip.orange { background: var(--orange-bg); color: var(--orange); }
+
+/* ── 按鈕 ── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; white-space: nowrap; }
+.btn:hover { background: var(--panel2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--red); }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid transparent; background: none; border-radius: 7px; }
+.icon-btn:hover { background: var(--gray-bg); border-color: var(--line); }
+.icon-btn:disabled { opacity: .3; cursor: default; background: none; border-color: transparent; }
+.icon-btn svg { width: 16px; height: 16px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 0; }
+.toolbar .spacer { flex: 1; }
+.toolbar select, .toolbar input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.toolbar input { width: 180px; }
+
+main { padding: 12px 16px 16px; display: grid; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+
+/* ── 程式清單 ── */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel2); white-space: nowrap; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--panel2); }
+tbody tr.selected { background: var(--blue-bg); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th.num { text-align: right; }
+.name { font-weight: 600; }
+.name.disabled { color: var(--muted); }
+.sub { font-size: 12px; color: var(--muted); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.state { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.state.Running { background: var(--green-bg); color: var(--green); }
+.state.Waiting, .state.Restarting, .state.Stopping { background: var(--orange-bg); color: var(--orange); }
+.state.Failed { background: var(--red-bg); color: var(--red); }
+.state.Stopped, .state.Exited { background: var(--gray-bg); color: var(--gray); }
+.msg { font-size: 12px; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg.err { color: var(--red); }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; min-width: 150px; }
+.table-wrap { overflow-x: auto; }
+.tag { font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--gray-bg); color: var(--gray); white-space: nowrap; }
+.tag.on { background: var(--green-bg); color: var(--green); }
+.tag.bad { background: var(--red-bg); color: var(--red); }
+.actions { display: flex; gap: 2px; justify-content: flex-end; white-space: nowrap; }
+.empty { padding: 48px 20px; text-align: center; }
+.empty h2 { margin: 0 0 6px; font-size: 18px; }
+.empty pre { display: inline-block; text-align: left; background: var(--panel2); padding: 10px 14px; border-radius: 8px; font-size: 12px; }
+
+/* ── 輸出 / 事件 ── */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 8px; background: var(--panel2); align-items: center; }
+.tab { white-space: nowrap; padding: 9px 14px; border: none; background: none; border-bottom: 2px solid transparent; color: var(--muted); }
+.tab.active { color: var(--text); border-bottom-color: var(--blue); font-weight: 600; }
+.tabs .right { margin-left: auto; display: flex; gap: 6px; align-items: center; padding: 4px 0; }
+.tabs .right .btn { padding: 3px 9px; font-size: 12px; }
+.console { background: var(--console-bg); color: var(--console-text); margin: 0; padding: 10px 12px; height: 340px; overflow: auto; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; }
+.console .t { color: #7d8590; }
+.console .e { color: #ff8a80; }
+.console .sys { color: #79c0ff; }
+.events { height: 340px; overflow: auto; }
+.events table td { font-size: 13px; }
+.lv-Warn { color: var(--orange); }
+.lv-Error { color: var(--red); }
+
+/* ── 對話框 ── */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal { background: var(--panel); border-radius: 12px; width: min(720px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.modal.narrow { width: min(460px, 100%); }
+.modal h3 { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 16px; display: flex; align-items: center; }
+.modal h3 .x { margin-left: auto; }
+.modal .body { padding: 14px 18px; overflow: auto; }
+.modal .foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.modal .foot .left { margin-right: auto; }
+.form { display: grid; grid-template-columns: 130px 1fr; gap: 10px 12px; align-items: start; }
+.form > label { padding-top: 6px; color: var(--muted); }
+.form .full { grid-column: 1 / -1; }
+.form h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 14px; }
+.form h4:first-child { margin-top: 0; }
+.field input[type=text], .field input[type=number], .field input[type=password], .field select, .field textarea, .form > input, .form > select, .form > textarea {
+  width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+.field textarea { min-height: 60px; resize: vertical; }
+.field .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row input[type=number] { width: 90px; }
+.row > input[type=text] { flex: 1; min-width: 160px; }
+.check { display: flex; gap: 8px; align-items: flex-start; }
+.check input { margin-top: 4px; }
+.preview { white-space: pre-wrap; font-size: 12px; background: var(--panel2); border-radius: 7px; padding: 8px 10px; word-break: break-all; color: var(--blue); }
+.preview.err { color: var(--red); }
+.fs-list { border: 1px solid var(--line); border-radius: 8px; max-height: 50vh; overflow: auto; }
+.fs-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.fs-item:hover { background: var(--panel2); }
+.fs-item .ico { width: 18px; text-align: center; }
+.fs-item.exec .nm { color: var(--green); font-weight: 600; }
+.outbox { white-space: pre-wrap; font-size: 12px; background: var(--panel2); padding: 8px 10px; border-radius: 7px; margin-top: 8px; }
+
+/* ── 選單 / 提示 ── */
+.menu { position: fixed; z-index: 60; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 4px; min-width: 170px; }
+.menu button { display: flex; width: 100%; text-align: left; padding: 7px 12px; border: none; background: none; border-radius: 6px; gap: 8px; align-items: center; }
+.menu button:hover { background: var(--panel2); }
+.menu button.danger { color: var(--red); }
+.menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
+.toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 70; width: min(360px, calc(100vw - 32px)); }
+.toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.toast.Warn { border-left-color: var(--orange); }
+.toast.Error { border-left-color: var(--red); }
+.toast b { display: block; }
+
+.login { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 80; padding: 16px; }
+.login .card { padding: 28px; width: min(360px, 100%); display: grid; gap: 12px; }
+.login input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+
+/* ── 手機版 ── */
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; }
+  .chips { margin-left: 0; width: 100%; justify-content: flex-start; }
+  .toolbar input { width: 100%; }
+  .toolbar .spacer { display: none; }
+  .btn .lbl-long { display: none; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  td { border: none; padding: 0; }
+  td.c-name { grid-column: 1; }
+  td.c-state { grid-column: 2; grid-row: 1; text-align: right; }
+  td.c-stats { grid-column: 1 / -1; }
+  td.c-hide-m { display: none; }
+  td.c-msg { grid-column: 1 / -1; }
+  td.c-actions { grid-column: 1 / -1; }
+  .actions { justify-content: flex-start; }
+  .sub, .msg { max-width: none; white-space: normal; }
+  .form { grid-template-columns: 1fr; }
+  .form > label { padding-top: 0; }
+  .console, .events { height: 50vh; }
+  .tabs { flex-wrap: wrap; }
+  .tabs .right { width: 100%; margin-left: 0; flex-wrap: wrap; padding: 4px 6px 8px; }
+  #outputTitle { width: 100%; }
+  .table-wrap { overflow-x: visible; }
+}
+@media (min-width: 761px) { .stats-m { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <form class="card" id="loginForm">
+    <div class="logo"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="7" fill="#16805c"/><polyline points="5,17.6 11.5,17.6 14.4,10.2 18.2,24 21.1,16 27,16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ProcessKeeper</div>
+    <div class="muted">請輸入管理密碼</div>
+    <input type="password" id="loginPw" autocomplete="current-password" placeholder="密碼" autofocus>
+    <div id="loginErr" class="small" style="color:var(--red)"></div>
+    <button class="btn primary" type="submit" style="justify-content:center">登入</button>
+  </form>
+</div>
+
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="7" fill="#16805c"/><polyline points="5,17.6 11.5,17.6 14.4,10.2 18.2,24 21.1,16 27,16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ProcessKeeper</div>
+  <div class="host" id="hostInfo"></div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<div class="toolbar">
+  <button class="btn primary" id="btnAdd"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>新增程式</button>
+  <button class="btn" data-all="start"><svg viewBox="0 0 16 16"><path d="M1 2.5l6.5 5.5L1 13.5zM8 2.5l6.5 5.5L8 13.5z" fill="var(--green)"/></svg>全部啟動</button>
+  <button class="btn" data-all="stop"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="var(--red)"/></svg>全部停止</button>
+  <button class="btn" data-all="restart"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round"/><path d="M13.5 1.5v4h-4" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>全部重啟</button>
+  <select id="groupFilter" title="分組篩選"><option value="">全部分組</option></select>
+  <span class="spacer"></span>
+  <input type="search" id="search" placeholder="搜尋名稱 / 路徑">
+  <button class="btn" id="btnSettings"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15M3 3l1.6 1.6M11.4 11.4L13 13M3 13l1.6-1.6M11.4 4.6L13 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="lbl-long">設定</span></button>
+</div>
+
+<main>
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>名稱</th><th>狀態</th><th class="num">PID</th><th class="num">CPU</th><th class="num">記憶體</th><th class="num">運行時間</th><th class="num">重啟</th><th>設定</th><th>訊息</th><th></th>
+      </tr></thead>
+      <tbody id="appRows"></tbody>
+    </table></div>
+    <div id="emptyState" class="empty hidden">
+      <h2>還沒有任何程式</h2>
+      <p class="muted">按「新增程式」選擇要守護的程式或腳本（.sh、.py、.js、執行檔、node / npm 指令…）。<br>也可以用指令新增：</p>
+      <pre class="mono">processkeeper add ~/bot/main.py --name 機器人 --autostart --start</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="output">程式輸出</button>
+      <button class="tab" data-tab="events">事件記錄</button>
+      <div class="right" id="outputTools">
+        <span class="small muted" id="outputTitle"></span>
+        <label class="small"><input type="checkbox" id="pauseOutput"> 暫停捲動</label>
+        <button class="btn" id="btnClearOutput">清除</button>
+        <button class="btn" id="btnDownloadLog">下載記錄檔</button>
+      </div>
+    </div>
+    <pre class="console mono" id="console"></pre>
+    <div class="events hidden" id="eventsPane"><table><tbody id="eventRows"></tbody></table></div>
+  </div>
+</main>
+
+<!-- 新增 / 編輯 -->
+<div class="overlay hidden" id="editDlg">
+  <div class="modal">
+    <h3><span id="editTitle">新增程式</span><button class="icon-btn x" data-close>✕</button></h3>
+    <div class="tabs" id="editTabs">
+      <button class="tab active" data-etab="basic">基本</button>
+      <button class="tab" data-etab="start">啟動與重啟</button>
+      <button class="tab" data-etab="monitor">監控</button>
+      <button class="tab" data-etab="env">環境變數</button>
+    </div>
+    <div class="body">
+      <div class="form" data-epane="basic">
+        <label>名稱</label><div class="field"><input type="text" id="f_name" placeholder="例如：我的機器人"></div>
+        <label>分組</label><div class="field"><input type="text" id="f_group" list="groupList" placeholder="可留空"><datalist id="groupList"></datalist><div class="hint">同一分組的程式可以一起啟動 / 停止。</div></div>
+        <label>程式 / 腳本</label><div class="field"><div class="row"><input type="text" id="f_path" class="mono" placeholder="/home/me/app/main.py 或 node、npm 等指令"><button class="btn" data-browse="f_path" data-mode="file">瀏覽…</button></div>
+          <div class="hint">.sh → bash、.py → python3、.js → node、.jar → java；執行檔直接執行；也可以直接填指令名稱。</div></div>
+        <label>啟動參數</label><div class="field"><input type="text" id="f_args" class="mono" placeholder="例如：start 或 --port 8080"></div>
+        <label>工作目錄</label><div class="field"><div class="row"><input type="text" id="f_cwd" class="mono" placeholder="空白 = 程式所在資料夾"><button class="btn" data-browse="f_cwd" data-mode="dir">瀏覽…</button></div></div>
+        <label>直譯器（可選）</label><div class="field"><div class="row"><input type="text" id="f_interp" class="mono" placeholder="例如 /home/me/venv/bin/python"><button class="btn" data-browse="f_interp" data-mode="file">瀏覽…</button></div>
+          <div class="hint">空白 = 依副檔名自動判斷。可指定 Python 虛擬環境。</div></div>
+        <label>輸出編碼</label><div class="field"><select id="f_enc"><option value="Auto">自動判斷（建議）</option><option value="Utf8">UTF-8</option><option value="ConsoleOem">主控台預設</option><option value="SystemAnsi">系統預設</option></select></div>
+        <label>備註</label><div class="field"><textarea id="f_notes"></textarea></div>
+        <label>實際命令</label><div class="field"><div class="preview mono" id="f_preview">（請先填寫程式）</div></div>
+      </div>
+      <div class="form hidden" data-epane="start">
+        <h4>啟動</h4>
+        <div class="full check"><input type="checkbox" id="f_enabled"><label for="f_enabled">包含在「全部啟動」中</label></div>
+        <div class="full check"><input type="checkbox" id="f_autostart"><label for="f_autostart">管理器開啟時自動啟動（搭配開機啟動 = 開機自動執行）</label></div>
+        <label>啟動延遲</label><div class="field"><div class="row"><input type="number" id="f_delay" min="0" max="3600"> 秒</div><div class="hint">可控制啟動順序，例如資料庫先開、10 秒後再開網站。</div></div>
+        <div class="full check"><input type="checkbox" id="f_adopt"><label for="f_adopt">啟動前若發現同一個執行檔（相同參數）已在運行，直接接管</label></div>
+        <h4>自動重啟</h4>
+        <div class="full check"><input type="checkbox" id="f_autorestart"><label for="f_autorestart">程式結束後自動重新啟動</label></div>
+        <label>重啟條件</label><div class="field"><select id="f_policy"><option value="OnFailure">只在異常結束時（結束代碼不是 0）</option><option value="Always">不論如何結束都重啟</option></select></div>
+        <label>重啟前等待</label><div class="field"><div class="row"><input type="number" id="f_rdelay" min="0" max="3600"> 秒</div></div>
+        <label>防止無限重啟</label><div class="field"><div class="row">在 <input type="number" id="f_window" min="1" max="1440"> 分鐘內最多重啟 <input type="number" id="f_max" min="0" max="10000"> 次</div><div class="hint">超過就放棄並標示為「失敗」（0 = 不限次數）。</div></div>
+        <h4>停止</h4>
+        <label>停止時等待</label><div class="field"><div class="row"><input type="number" id="f_stop" min="1" max="300"> 秒後強制結束</div><div class="hint">停止時會先送出「請結束」信號（SIGTERM），讓程式有機會存檔收尾。</div></div>
+      </div>
+      <div class="form hidden" data-epane="monitor">
+        <h4>健康檢查（程式活著，但服務可能已經卡死）</h4>
+        <label>檢查方式</label><div class="field"><select id="f_htype"><option value="None">不檢查</option><option value="Http">HTTP 網址（狀態碼 &lt; 400 視為正常）</option><option value="Tcp">TCP 連接埠（能連上視為正常）</option></select></div>
+        <label>檢查目標</label><div class="field"><div class="row"><input type="text" id="f_htarget" class="mono" placeholder="http://127.0.0.1:8080/health 或 3306"><button class="btn" id="btnHealthTest">測試</button></div></div>
+        <label>檢查頻率</label><div class="field"><div class="row">每 <input type="number" id="f_hint" min="3"> 秒檢查，連續失敗 <input type="number" id="f_hfail" min="1"> 次就重啟</div></div>
+        <label>啟動緩衝</label><div class="field"><div class="row">啟動後 <input type="number" id="f_hgrace" min="0"> 秒才開始檢查</div></div>
+        <h4>資源與定時重啟（0 = 關閉）</h4>
+        <label>記憶體上限</label><div class="field"><div class="row"><input type="number" id="f_mem" min="0"> MB，超過就重啟</div></div>
+        <label>定時重啟</label><div class="field"><div class="row">每運行 <input type="number" id="f_periodic" min="0" step="0.5"> 小時重啟一次</div></div>
+        <label>每日重啟</label><div class="field"><div class="row"><input type="checkbox" id="f_dailyOn"> 每天 <input type="time" id="f_daily" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel)"> 重啟</div></div>
+      </div>
+      <div class="form hidden" data-epane="env">
+        <div class="full field"><textarea id="f_env" class="mono" rows="10" placeholder="NODE_ENV=production&#10;PORT=3000"></textarea><div class="hint">每行一個，格式：名稱=值。可使用 $HOME 以外的固定值；# 開頭為註解。</div></div>
+      </div>
+    </div>
+    <div class="foot">
+      <label class="left check small hidden" id="startAfterWrap"><input type="checkbox" id="f_startAfter" checked> 儲存後立即啟動</label>
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" id="btnSave">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 檔案瀏覽 -->
+<div class="overlay hidden" id="fsDlg">
+  <div class="modal">
+    <h3>選擇<span id="fsWhat">檔案</span><button class="icon-btn x" data-close>✕</button></h3>
+    <div class="body">
+      <div class="row" style="margin-bottom:8px"><button class="btn" id="fsUp">↑ 上一層</button><input type="text" id="fsPath" class="mono" style="flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)"><button class="btn" id="fsGo">前往</button></div>
+      <div class="fs-list" id="fsList"></div>
+      <div class="small muted" style="margin-top:6px">綠色粗體 = 有執行權限的檔案</div>
+    </div>
+    <div class="foot"><button class="btn" data-close>取消</button><button class="btn primary hidden" id="fsPickDir">選擇這個資料夾</button></div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="overlay hidden" id="setDlg">
+  <div class="modal">
+    <h3>設定<button class="icon-btn x" data-close>✕</button></h3>
+    <div class="body">
+      <div class="form">
+        <h4>開機自動啟動</h4>
+        <label>目前狀態</label><div class="field"><div id="s_service"></div>
+          <div class="row" style="margin-top:6px"><button class="btn" id="btnServiceInstall">設定為開機自動啟動</button><button class="btn danger" id="btnServiceRemove">取消開機啟動</button></div>
+          <div class="outbox hidden" id="s_serviceOut"></div>
+          <div class="hint">使用 systemd 使用者服務。需要管理 root 權限的程式時，可改在終端機執行：<span class="mono">sudo processkeeper install-service --system --user 帳號</span></div></div>
+        <h4>網頁存取</h4>
+        <label>誰可以開啟</label><div class="field"><select id="s_host"><option value="127.0.0.1">只有這台電腦（127.0.0.1，最安全）</option><option value="0.0.0.0">區網其他裝置也可以（手機、其他電腦，需設定密碼）</option></select></div>
+        <label>連接埠</label><div class="field"><input type="number" id="s_port" min="1" max="65535" style="width:120px"><div class="hint">修改監聽位址或連接埠後，需要重新啟動管理器才會生效。</div></div>
+        <label>管理密碼</label><div class="field"><div class="row"><input type="password" id="s_pw" placeholder="至少 6 個字元" autocomplete="new-password"><button class="btn" id="btnSetPw">設定密碼</button><button class="btn danger" id="btnClearPw">移除密碼</button></div><div class="hint" id="s_pwState"></div></div>
+        <h4>其他</h4>
+        <div class="full check"><input type="checkbox" id="s_stopAll"><label for="s_stopAll">結束管理器時，一併停止所有程式</label></div>
+        <label>記錄檔保留</label><div class="field"><div class="row"><input type="number" id="s_keep" min="1" max="3650"> 天</div></div>
+        <label>桌面通知</label><div class="field"><button class="btn" id="btnNotify">允許瀏覽器通知</button><div class="hint">程式崩潰時，即使這個分頁在背景也會跳出通知。</div></div>
+        <h4>備份</h4>
+        <label>程式清單</label><div class="field"><div class="row"><button class="btn" id="btnExport">匯出</button><button class="btn" id="btnImport">匯入…</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div><div class="hint">格式與 Windows 版相同，可以互相匯入。</div></div>
+        <h4>資訊</h4>
+        <div class="full small muted" id="s_info"></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn left" id="btnLogout">登出</button><button class="btn" data-close>取消</button><button class="btn primary" id="btnSaveSettings">儲存</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const S = { apps: [], groups: [], selected: null, outSeq: 0, evSeq: 0, editing: null, settings: null, firstEvents: true };
+try { S.selected = localStorage.getItem("pk.selected"); } catch {}
+
+const STATE = {
+  Running: "運行中", Waiting: "等待啟動", Restarting: "等待重啟", Stopping: "停止中", Exited: "已結束", Failed: "失敗", Stopped: "已停止",
+};
+const ICON = {
+  start: '<svg viewBox="0 0 16 16"><path d="M4 2.5l9 5.5-9 5.5z" fill="var(--green)"/></svg>',
+  stop: '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="var(--red)"/></svg>',
+  restart: '<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round"/><path d="M13.5 1.5v4h-4" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  more: '<svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/></svg>',
+};
+
+// ───────── API ─────────
+async function api(method, url, body, raw) {
+  const opt = { method, headers: { "X-PK": "1" }, credentials: "same-origin" };
+  if (body !== undefined) {
+    if (raw) { opt.body = body; opt.headers["Content-Type"] = "text/plain"; }
+    else { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  }
+  const r = await fetch(url, opt);
+  if (r.status === 401) { showLogin(); throw new Error("請先登入"); }
+  const ct = r.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((data && data.error) || ("HTTP " + r.status));
+  return data;
+}
+async function download(url, fallbackName) {
+  try {
+    const r = await fetch(url, { headers: { "X-PK": "1" }, credentials: "same-origin" });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "下載失敗"); }
+    const cd = r.headers.get("content-disposition") || "";
+    const m = /filename\*=UTF-8''([^;]+)/i.exec(cd) || /filename="?([^";]+)"?/i.exec(cd);
+    const name = m ? decodeURIComponent(m[1]) : fallbackName;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { toast("下載失敗", e.message, "Error"); }
+}
+
+// ───────── 登入 ─────────
+function showLogin() { $("#login").classList.remove("hidden"); setTimeout(() => $("#loginPw").focus(), 50); }
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#loginErr").textContent = "";
+  try {
+    await api("POST", "/api/login", { password: $("#loginPw").value });
+    $("#login").classList.add("hidden");
+    $("#loginPw").value = "";
+    refresh(); loadSettings();
+  } catch (err) { $("#loginErr").textContent = err.message; }
+});
+
+// ───────── 小工具 ─────────
+function fmtBytes(b) { if (!b) return ""; const mb = b / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB"; }
+function fmtUp(s) {
+  if (!s) return "";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
+  return d ? `${d}天 ${h}時` : h ? `${h}時 ${m}分` : `${m}分 ${sec}秒`;
+}
+function stateLabel(a) {
+  let t = STATE[a.state] || a.state;
+  if (a.state === "Running" && a.adopted) t += "(接管)";
+  if (a.nextStartIn != null) t += ` ${a.nextStartIn}s`;
+  return t;
+}
+function toast(title, msg, level = "Info", ms = 6000) {
+  const el = document.createElement("div");
+  el.className = "toast " + level;
+  el.innerHTML = `<b>${esc(title)}</b><div class="small">${esc(msg)}</div>`;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function closeMenus() { $$(".menu").forEach(m => m.remove()); }
+document.addEventListener("click", e => { if (!e.target.closest(".menu") && !e.target.closest("[data-more]")) closeMenus(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  closeMenus();
+  const open = $$(".overlay:not(.hidden)").pop();
+  if (open) open.classList.add("hidden");
+});
+$$("[data-close]").forEach(b => b.addEventListener("click", () => b.closest(".overlay").classList.add("hidden")));
+
+// ───────── 程式清單 ─────────
+async function refresh() {
+  try {
+    const d = await api("GET", "/api/apps");
+    S.apps = d.apps; S.groups = d.groups;
+    renderGroups(); renderList(); renderChips();
+  } catch (e) { if (e.message !== "請先登入") renderChips(e.message); }
+}
+
+function renderChips(err) {
+  const el = $("#chips");
+  if (err) { el.innerHTML = `<span class="chip red">無法連線到管理器：${esc(err)}</span>`; return; }
+  const run = S.apps.filter(a => a.state === "Running").length;
+  const fail = S.apps.filter(a => a.state === "Failed").length;
+  const wait = S.apps.filter(a => ["Waiting", "Restarting", "Stopping"].includes(a.state)).length;
+  el.innerHTML = `<span class="chip">共 ${S.apps.length} 個程式</span><span class="chip green">運行中 ${run}</span>` +
+    (wait ? `<span class="chip orange">等待中 ${wait}</span>` : "") + (fail ? `<span class="chip red">失敗 ${fail}</span>` : "");
+  document.title = (fail ? `(${fail} 失敗) ` : "") + "ProcessKeeper";
+}
+
+function renderGroups() {
+  const sel = $("#groupFilter"), cur = sel.value;
+  const want = ["", ...S.groups];
+  const have = [...sel.options].map(o => o.value);
+  if (want.join("\n") !== have.join("\n")) {
+    sel.innerHTML = want.map(g => `<option value="${esc(g)}">${g ? esc(g) : "全部分組"}</option>`).join("");
+    sel.value = want.includes(cur) ? cur : "";
+  }
+  $("#groupList").innerHTML = S.groups.map(g => `<option value="${esc(g)}">`).join("");
+}
+
+function visibleApps() {
+  const g = $("#groupFilter").value, q = $("#search").value.trim().toLowerCase();
+  return S.apps.filter(a => (!g || a.group === g) &&
+    (!q || a.name.toLowerCase().includes(q) || a.path.toLowerCase().includes(q) || (a.group || "").toLowerCase().includes(q)));
+}
+
+function renderList() {
+  const tbody = $("#appRows");
+  const apps = visibleApps();
+  $("#emptyState").classList.toggle("hidden", S.apps.length > 0);
+  const seen = new Set();
+  apps.forEach((a, i) => {
+    seen.add(a.id);
+    let tr = tbody.querySelector(`tr[data-id="${a.id}"]`);
+    if (!tr) {
+      tr = document.createElement("tr");
+      tr.dataset.id = a.id;
+      tr.innerHTML = `
+        <td class="c-name"><div class="name"></div><div class="sub mono"></div><div class="sub stats-m"></div></td>
+        <td class="c-state"><span class="state"></span></td>
+        <td class="num c-hide-m c-pid"></td><td class="num c-hide-m c-cpu"></td><td class="num c-hide-m c-mem"></td>
+        <td class="num c-hide-m c-up"></td><td class="num c-hide-m c-rs"></td>
+        <td class="c-hide-m c-tags"><div class="tags"></div></td>
+        <td class="c-msg"><div class="msg"></div></td>
+        <td class="c-actions"><div class="actions">
+          <button class="icon-btn" data-act="start" title="啟動">${ICON.start}</button>
+          <button class="icon-btn" data-act="stop" title="停止">${ICON.stop}</button>
+          <button class="icon-btn" data-act="restart" title="重啟">${ICON.restart}</button>
+          <button class="icon-btn" data-more title="更多">${ICON.more}</button>
+        </div></td>`;
+      tr.addEventListener("click", e => {
+        const act = e.target.closest("[data-act]");
+        if (act) { e.stopPropagation(); control(a.id, act.dataset.act); return; }
+        const more = e.target.closest("[data-more]");
+        if (more) { e.stopPropagation(); openMenu(tr.dataset.id, more); return; }
+        select(tr.dataset.id);
+      });
+      tr.addEventListener("dblclick", e => { if (!e.target.closest("button")) openEdit(tr.dataset.id); });
+    }
+    if (tbody.children[i] !== tr) tbody.insertBefore(tr, tbody.children[i] || null);
+    const running = a.state === "Running";
+    const set = (sel, txt) => { const el = tr.querySelector(sel); if (el.textContent !== txt) el.textContent = txt; };
+    set(".name", a.name);
+    tr.querySelector(".name").classList.toggle("disabled", !a.enabled);
+    set(".sub.mono", a.path + (a.arguments ? "  " + a.arguments : ""));
+    set(".stats-m", running ? `PID ${a.pid ?? "-"} · CPU ${a.cpu}% · ${fmtBytes(a.memory)} · ${fmtUp(a.uptime)}` + (a.restarts ? ` · 重啟 ${a.restarts}` : "") : (a.restarts ? `重啟 ${a.restarts} 次` : ""));
+    const st = tr.querySelector(".state");
+    st.className = "state " + a.state;
+    set(".state", stateLabel(a));
+    set(".c-pid", a.pid != null ? String(a.pid) : "");
+    set(".c-cpu", running ? a.cpu.toFixed(1) + "%" : "");
+    set(".c-mem", running ? fmtBytes(a.memory) : "");
+    set(".c-up", running ? fmtUp(a.uptime) : "");
+    set(".c-rs", a.restarts ? String(a.restarts) : "");
+    const tags = [];
+    if (a.group) tags.push(`<span class="tag">${esc(a.group)}</span>`);
+    if (a.autoStart) tags.push('<span class="tag on">自動啟動</span>');
+    if (a.autoRestart) tags.push('<span class="tag on">自動重啟</span>');
+    if (a.healthEnabled) tags.push(`<span class="tag ${a.health.startsWith("失敗") ? "bad" : "on"}">健康${a.health ? "：" + esc(a.health) : ""}</span>`);
+    const tagHtml = tags.join("");
+    const tg = tr.querySelector(".tags");
+    if (tg.innerHTML !== tagHtml) tg.innerHTML = tagHtml;
+    let msg = a.message || "";
+    if (running && a.processCount > 1) msg += `（共 ${a.processCount} 個行程）`;
+    set(".msg", msg);
+    tr.querySelector(".msg").classList.toggle("err", a.state === "Failed");
+    const active = ["Running", "Waiting", "Restarting", "Stopping"].includes(a.state);
+    tr.querySelector('[data-act="start"]').disabled = active;
+    tr.querySelector('[data-act="stop"]').disabled = a.state === "Stopped";
+    tr.classList.toggle("selected", a.id === S.selected);
+  });
+  [...tbody.children].forEach(tr => { if (!seen.has(tr.dataset.id)) tr.remove(); });
+  if (S.selected && !S.apps.some(a => a.id === S.selected)) select(null);
+  else if (!S.selected && apps.length) select(apps[0].id);
+}
+
+async function control(id, act) {
+  try { await api("POST", `/api/apps/${id}/${act}`); } catch (e) { toast("操作失敗", e.message, "Error"); }
+  refresh();
+}
+
+$$("[data-all]").forEach(b => b.addEventListener("click", async () => {
+  const act = b.dataset.all, g = $("#groupFilter").value;
+  const names = { start: "啟動", stop: "停止", restart: "重新啟動" };
+  if (act !== "start" && !confirm(`確定要${names[act]}${g ? `「${g}」分組的` : "所有"}程式嗎？`)) return;
+  try { await api("POST", `/api/all/${act}` + (g ? "?group=" + encodeURIComponent(g) : "")); } catch (e) { toast("操作失敗", e.message, "Error"); }
+  refresh();
+}));
+$("#groupFilter").addEventListener("change", renderList);
+$("#search").addEventListener("input", renderList);
+
+function openMenu(id, anchor) {
+  closeMenus();
+  const a = S.apps.find(x => x.id === id);
+  if (!a) return;
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.innerHTML = `
+    <button data-m="edit">編輯…</button>
+    <button data-m="duplicate">複製一份</button>
+    <button data-m="up">上移</button>
+    <button data-m="down">下移</button>
+    <hr>
+    <button data-m="log">下載今天的記錄檔</button>
+    ${a.group ? `<button data-m="gstart">啟動「${esc(a.group)}」分組</button><button data-m="gstop">停止「${esc(a.group)}」分組</button>` : ""}
+    <hr>
+    <button data-m="delete" class="danger">刪除</button>`;
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + "px";
+  m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px";
+  m.addEventListener("click", async e => {
+    const k = e.target.closest("[data-m]")?.dataset.m;
+    if (!k) return;
+    closeMenus();
+    try {
+      if (k === "edit") openEdit(id);
+      else if (k === "duplicate") { const n = await api("POST", `/api/apps/${id}/duplicate`); select(n.id); }
+      else if (k === "up" || k === "down") await api("POST", `/api/apps/${id}/move?delta=${k === "up" ? -1 : 1}`);
+      else if (k === "log") download(`/api/apps/${id}/logfile`, a.name + ".log");
+      else if (k === "gstart") await api("POST", "/api/all/start?group=" + encodeURIComponent(a.group));
+      else if (k === "gstop") await api("POST", "/api/all/stop?group=" + encodeURIComponent(a.group));
+      else if (k === "delete") {
+        if (!confirm(`確定要刪除「${a.name}」嗎？` + (a.state === "Running" ? "\n\n正在運行的程式會先被停止。" : ""))) return;
+        await api("DELETE", `/api/apps/${id}`);
+      }
+    } catch (err) { toast("操作失敗", err.message, "Error"); }
+    refresh();
+  });
+}
+
+// ───────── 輸出 ─────────
+function select(id) {
+  if (S.selected === id) return;
+  S.selected = id;
+  try { id ? localStorage.setItem("pk.selected", id) : localStorage.removeItem("pk.selected"); } catch {}
+  S.outSeq = 0;
+  $("#console").innerHTML = "";
+  $$("#appRows tr").forEach(tr => tr.classList.toggle("selected", tr.dataset.id === id));
+  pollOutput();
+}
+
+async function pollOutput() {
+  const id = S.selected;
+  const a = S.apps.find(x => x.id === id);
+  $("#outputTitle").textContent = a ? a.name + (a.adopted ? "（接管的程式無法擷取輸出）" : "") : "";
+  if (!id || $("#pauseOutput").checked) return;
+  try {
+    const d = await api("GET", `/api/apps/${id}/output?after=${S.outSeq}&max=2000`);
+    if (id !== S.selected || !d.lines.length) return;
+    S.outSeq = d.last;
+    const con = $("#console");
+    const atBottom = con.scrollTop + con.clientHeight >= con.scrollHeight - 30;
+    const frag = document.createDocumentFragment();
+    for (const l of d.lines) {
+      const div = document.createElement("div");
+      const cls = l.text.startsWith("────") || l.text.startsWith("[管理器]") ? "sys" : l.err ? "e" : "";
+      div.innerHTML = `<span class="t">${l.t}</span> <span class="${cls}">${esc(l.text)}</span>`;
+      frag.appendChild(div);
+    }
+    con.appendChild(frag);
+    while (con.childElementCount > 3000) con.firstChild.remove();
+    if (atBottom || d.lines.length > 200) con.scrollTop = con.scrollHeight;
+  } catch {}
+}
+$("#btnClearOutput").addEventListener("click", async () => {
+  $("#console").innerHTML = "";
+  if (S.selected) { try { await api("POST", `/api/apps/${S.selected}/clear-output`); } catch {} }
+});
+$("#btnDownloadLog").addEventListener("click", () => {
+  const a = S.apps.find(x => x.id === S.selected);
+  if (a) download(`/api/apps/${a.id}/logfile`, a.name + ".log");
+});
+$("#pauseOutput").addEventListener("change", pollOutput);
+
+$$(".tab[data-tab]").forEach(t => t.addEventListener("click", () => {
+  $$(".tab[data-tab]").forEach(x => x.classList.toggle("active", x === t));
+  const ev = t.dataset.tab === "events";
+  $("#console").classList.toggle("hidden", ev);
+  $("#eventsPane").classList.toggle("hidden", !ev);
+  $("#outputTools").classList.toggle("hidden", ev);
+}));
+
+// ───────── 事件 ─────────
+async function pollEvents() {
+  try {
+    const evs = await api("GET", `/api/events?after=${S.evSeq}`);
+    if (!evs.length) return;
+    S.evSeq = evs[evs.length - 1].seq;
+    const tb = $("#eventRows");
+    const pane = $("#eventsPane");
+    const atBottom = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 30;
+    const lvName = { Info: "資訊", Warn: "警告", Error: "錯誤" };
+    for (const e of evs) {
+      const tr = document.createElement("tr");
+      tr.className = "lv-" + e.level;
+      tr.innerHTML = `<td class="small muted" style="white-space:nowrap">${esc(e.time)}</td><td style="white-space:nowrap">${esc(e.app)}</td><td style="white-space:nowrap">${lvName[e.level]}</td><td>${esc(e.message)}</td>`;
+      tb.appendChild(tr);
+      if (e.notify && !S.firstEvents) notify(e);
+    }
+    while (tb.childElementCount > 1000) tb.firstChild.remove();
+    if (atBottom || S.firstEvents) pane.scrollTop = pane.scrollHeight;
+    S.firstEvents = false;
+  } catch {}
+}
+function notify(e) {
+  toast(e.app || "ProcessKeeper", e.message, e.level, 10000);
+  try {
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden)
+      new Notification("ProcessKeeper：" + (e.app || ""), { body: e.message, icon: "/favicon.svg" });
+  } catch {}
+}
+
+// ───────── 新增 / 編輯 ─────────
+const DEFAULTS = {
+  name: "", group: "", path: "", arguments: "", workingDirectory: "", interpreter: "", windowMode: "HiddenCapture", outputEncoding: "Auto",
+  runAsAdmin: false, environmentVariables: {}, notes: "", enabled: true, autoStart: false, startDelaySeconds: 0, adoptExisting: true,
+  autoRestart: true, restartPolicy: "OnFailure", restartDelaySeconds: 3, maxRestarts: 5, restartWindowMinutes: 10, stopTimeoutSeconds: 5,
+  healthCheck: "None", healthTarget: "", healthIntervalSeconds: 30, healthFailThreshold: 3, healthGraceSeconds: 30,
+  memoryLimitMB: 0, notRespondingSeconds: 0, periodicRestartHours: 0, dailyRestartTime: "",
+};
+const FIELDS = [
+  ["f_name", "name"], ["f_group", "group"], ["f_path", "path"], ["f_args", "arguments"], ["f_cwd", "workingDirectory"],
+  ["f_interp", "interpreter"], ["f_enc", "outputEncoding"], ["f_notes", "notes"], ["f_enabled", "enabled"], ["f_autostart", "autoStart"],
+  ["f_delay", "startDelaySeconds"], ["f_adopt", "adoptExisting"], ["f_autorestart", "autoRestart"], ["f_policy", "restartPolicy"],
+  ["f_rdelay", "restartDelaySeconds"], ["f_window", "restartWindowMinutes"], ["f_max", "maxRestarts"], ["f_stop", "stopTimeoutSeconds"],
+  ["f_htype", "healthCheck"], ["f_htarget", "healthTarget"], ["f_hint", "healthIntervalSeconds"], ["f_hfail", "healthFailThreshold"],
+  ["f_hgrace", "healthGraceSeconds"], ["f_mem", "memoryLimitMB"], ["f_periodic", "periodicRestartHours"],
+];
+
+function fillForm(c) {
+  for (const [id, key] of FIELDS) {
+    const el = $("#" + id);
+    if (el.type === "checkbox") el.checked = !!c[key];
+    else el.value = c[key] ?? "";
+  }
+  $("#f_dailyOn").checked = !!c.dailyRestartTime;
+  $("#f_daily").value = c.dailyRestartTime || "04:00";
+  $("#f_env").value = Object.entries(c.environmentVariables || {}).map(([k, v]) => `${k}=${v}`).join("\n");
+  updateFormState();
+}
+function readForm() {
+  const c = { ...(S.editing?.config || DEFAULTS) };
+  for (const [id, key] of FIELDS) {
+    const el = $("#" + id);
+    if (el.type === "checkbox") c[key] = el.checked;
+    else if (el.type === "number") c[key] = Number(el.value) || 0;
+    else c[key] = el.value.trim();
+  }
+  c.dailyRestartTime = $("#f_dailyOn").checked ? $("#f_daily").value : "";
+  const env = {};
+  for (const line of $("#f_env").value.split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const i = t.indexOf("=");
+    if (i > 0) env[t.slice(0, i).trim()] = t.slice(i + 1);
+  }
+  c.environmentVariables = env;
+  return c;
+}
+function updateFormState() {
+  const ar = $("#f_autorestart").checked;
+  ["f_policy", "f_rdelay", "f_window", "f_max"].forEach(id => $("#" + id).disabled = !ar);
+  const h = $("#f_htype").value !== "None";
+  ["f_htarget", "f_hint", "f_hfail", "f_hgrace", "btnHealthTest"].forEach(id => $("#" + id).disabled = !h);
+  $("#f_daily").disabled = !$("#f_dailyOn").checked;
+}
+["f_autorestart", "f_htype", "f_dailyOn"].forEach(id => $("#" + id).addEventListener("change", updateFormState));
+
+let previewTimer;
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const c = readForm(), el = $("#f_preview");
+    if (!c.path) { el.textContent = "（請先填寫程式）"; el.classList.remove("err"); return; }
+    try {
+      const d = await api("POST", "/api/preview", c);
+      el.classList.toggle("err", !!d.error);
+      el.textContent = d.error || `${d.command}\n工作目錄：${d.workDir}`;
+    } catch (e) { el.textContent = e.message; }
+  }, 350);
+}
+["f_path", "f_args", "f_cwd", "f_interp"].forEach(id => $("#" + id).addEventListener("input", schedulePreview));
+$("#f_path").addEventListener("change", () => {
+  if (!$("#f_name").value.trim()) {
+    const base = $("#f_path").value.trim().split("/").pop() || "";
+    $("#f_name").value = base.replace(/\.[^.]+$/, "");
+  }
+});
+
+$$(".tab[data-etab]").forEach(t => t.addEventListener("click", () => {
+  $$(".tab[data-etab]").forEach(x => x.classList.toggle("active", x === t));
+  $$("[data-epane]").forEach(p => p.classList.toggle("hidden", p.dataset.epane !== t.dataset.etab));
+}));
+
+async function openEdit(id) {
+  let cfg;
+  if (id) {
+    try { cfg = await api("GET", `/api/apps/${id}`); } catch (e) { toast("讀取失敗", e.message, "Error"); return; }
+    S.editing = { id, config: cfg };
+    $("#editTitle").textContent = "編輯：" + cfg.name;
+  } else {
+    cfg = { ...DEFAULTS, group: $("#groupFilter").value };
+    S.editing = null;
+    $("#editTitle").textContent = "新增程式";
+  }
+  $("#startAfterWrap").classList.toggle("hidden", !!id);
+  fillForm(cfg);
+  $$(".tab[data-etab]")[0].click();
+  $("#editDlg").classList.remove("hidden");
+  schedulePreview();
+  setTimeout(() => (id ? $("#f_name") : $("#f_path")).focus(), 50);
+}
+$("#btnAdd").addEventListener("click", () => openEdit(null));
+
+$("#btnSave").addEventListener("click", async () => {
+  const c = readForm();
+  if (!c.path) { toast("請填寫程式", "請選擇要執行的程式或腳本。", "Warn"); return; }
+  if (c.healthCheck !== "None" && !c.healthTarget) { toast("請填寫檢查目標", "已啟用健康檢查。", "Warn"); return; }
+  try {
+    if (S.editing) {
+      const r = await api("PUT", `/api/apps/${S.editing.id}`, c);
+      $("#editDlg").classList.add("hidden");
+      if (r.state === "Running" && confirm("程式正在運行中。要立即重新啟動以套用新設定嗎？\n（選「取消」則下次啟動時才生效）"))
+        await api("POST", `/api/apps/${S.editing.id}/restart`);
+    } else {
+      const r = await api("POST", "/api/apps" + ($("#f_startAfter").checked ? "?start=true" : ""), c);
+      $("#editDlg").classList.add("hidden");
+      select(r.id);
+    }
+    refresh();
+  } catch (e) { toast("儲存失敗", e.message, "Error"); }
+});
+
+$("#btnHealthTest").addEventListener("click", async () => {
+  const b = $("#btnHealthTest");
+  b.disabled = true; b.textContent = "測試中…";
+  try {
+    const d = await api("POST", "/api/health-test", { type: $("#f_htype").value, target: $("#f_htarget").value });
+    toast(d.ok ? "健康檢查：正常" : "健康檢查：失敗", d.detail, d.ok ? "Info" : "Warn");
+  } catch (e) { toast("測試失敗", e.message, "Error"); }
+  b.disabled = false; b.textContent = "測試";
+});
+
+// ───────── 檔案瀏覽 ─────────
+let fsTarget = null, fsMode = "file", fsCurrent = "";
+$$("[data-browse]").forEach(b => b.addEventListener("click", () => {
+  fsTarget = b.dataset.browse; fsMode = b.dataset.mode;
+  $("#fsWhat").textContent = fsMode === "dir" ? "資料夾" : "檔案";
+  $("#fsPickDir").classList.toggle("hidden", fsMode !== "dir");
+  const cur = $("#" + fsTarget).value.trim() || $("#f_path").value.trim();
+  $("#fsDlg").classList.remove("hidden");
+  loadFs(cur.startsWith("/") ? cur : "");
+}));
+async function loadFs(path) {
+  try {
+    const d = await api("GET", "/api/fs?path=" + encodeURIComponent(path || ""));
+    fsCurrent = d.path;
+    $("#fsPath").value = d.path;
+    $("#fsUp").disabled = !d.parent;
+    $("#fsUp").dataset.parent = d.parent || "";
+    const list = $("#fsList");
+    list.innerHTML = d.error ? `<div class="fs-item muted">${esc(d.error)}</div>` : "";
+    for (const e of d.entries) {
+      if (fsMode === "dir" && !e.dir) continue;
+      const div = document.createElement("div");
+      div.className = "fs-item" + (e.exec && !e.dir ? " exec" : "");
+      div.innerHTML = `<span class="ico">${e.dir ? "📁" : "📄"}</span><span class="nm">${esc(e.name)}</span>`;
+      div.addEventListener("click", () => {
+        const full = (d.path === "/" ? "" : d.path) + "/" + e.name;
+        if (e.dir) loadFs(full);
+        else { $("#" + fsTarget).value = full; $("#fsDlg").classList.add("hidden"); $("#" + fsTarget).dispatchEvent(new Event("change")); schedulePreview(); }
+      });
+      list.appendChild(div);
+    }
+    if (!list.childElementCount) list.innerHTML = '<div class="fs-item muted">（空的）</div>';
+  } catch (e) { toast("無法讀取資料夾", e.message, "Error"); }
+}
+$("#fsUp").addEventListener("click", () => loadFs($("#fsUp").dataset.parent));
+$("#fsGo").addEventListener("click", () => loadFs($("#fsPath").value));
+$("#fsPath").addEventListener("keydown", e => { if (e.key === "Enter") loadFs($("#fsPath").value); });
+$("#fsPickDir").addEventListener("click", () => { $("#" + fsTarget).value = fsCurrent; $("#fsDlg").classList.add("hidden"); schedulePreview(); });
+
+// ───────── 設定 ─────────
+async function loadSettings() {
+  try {
+    const s = S.settings = await api("GET", "/api/settings");
+    $("#hostInfo").textContent = `${s.user}@${s.hostname}` + (s.isRoot ? "（root）" : "");
+    $("#s_service").textContent = s.service + (s.underSystemd ? "　· 目前由服務執行" : "");
+    $("#s_host").value = s.webHost === "0.0.0.0" ? "0.0.0.0" : "127.0.0.1";
+    $("#s_port").value = s.webPort;
+    $("#s_stopAll").checked = s.stopAllOnExit;
+    $("#s_keep").value = s.logRetentionDays;
+    $("#s_pwState").textContent = s.hasPassword ? "已設定密碼。" : "尚未設定密碼（只能從這台電腦開啟）。";
+    $("#btnClearPw").disabled = !s.hasPassword;
+    $("#btnLogout").classList.toggle("hidden", !s.hasPassword);
+    $("#s_info").innerHTML = `版本 ${esc(s.version)}　·　使用者 ${esc(s.user)}　·　資料夾 <span class="mono">${esc(s.dataDir)}</span>`;
+  } catch {}
+}
+$("#btnSettings").addEventListener("click", async () => {
+  await loadSettings();
+  $("#s_serviceOut").classList.add("hidden");
+  $("#setDlg").classList.remove("hidden");
+});
+$("#btnSaveSettings").addEventListener("click", async () => {
+  try {
+    const r = await api("PUT", "/api/settings", {
+      webHost: $("#s_host").value, webPort: Number($("#s_port").value), stopAllOnExit: $("#s_stopAll").checked, logRetentionDays: Number($("#s_keep").value),
+    });
+    $("#setDlg").classList.add("hidden");
+    toast("設定已儲存", r.restartNeeded ? "網頁位址或連接埠的變更，需要重新啟動管理器後生效。" : "");
+  } catch (e) { toast("儲存失敗", e.message, "Error"); }
+});
+$("#btnSetPw").addEventListener("click", async () => {
+  const pw = $("#s_pw").value;
+  if (pw.length < 6) { toast("密碼太短", "至少需要 6 個字元。", "Warn"); return; }
+  try { await api("POST", "/api/password", { password: pw }); $("#s_pw").value = ""; toast("已設定密碼", "其他裝置連線時需要輸入這組密碼。"); loadSettings(); }
+  catch (e) { toast("設定失敗", e.message, "Error"); }
+});
+$("#btnClearPw").addEventListener("click", async () => {
+  if (!confirm("確定要移除密碼嗎？")) return;
+  try { await api("POST", "/api/password", { password: "" }); toast("已移除密碼", ""); loadSettings(); }
+  catch (e) { toast("移除失敗", e.message, "Error"); }
+});
+async function serviceAction(action) {
+  const out = $("#s_serviceOut");
+  out.classList.remove("hidden");
+  out.textContent = "處理中…";
+  try {
+    const d = await api("POST", `/api/service/${action}`);
+    out.textContent = d.message;
+    $("#s_service").textContent = d.status;
+  } catch (e) { out.textContent = e.message; }
+}
+$("#btnServiceInstall").addEventListener("click", () => serviceAction("install"));
+$("#btnServiceRemove").addEventListener("click", () => { if (confirm("確定要取消開機自動啟動嗎？")) serviceAction("uninstall"); });
+$("#btnNotify").addEventListener("click", async () => {
+  if (!("Notification" in window)) { toast("不支援", "這個瀏覽器不支援通知。", "Warn"); return; }
+  const p = await Notification.requestPermission();
+  toast(p === "granted" ? "已允許通知" : "未允許通知", p === "granted" ? "程式崩潰時會跳出桌面通知。" : "可在瀏覽器網址列左側的設定中開啟。");
+});
+$("#btnExport").addEventListener("click", () => download("/api/export", "ProcessKeeper_程式清單.json"));
+$("#btnImport").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { const d = await api("POST", "/api/import", await f.text(), true); toast("匯入完成", `已匯入 ${d.count} 個程式（不會自動啟動）。`); refresh(); }
+  catch (err) { toast("匯入失敗", err.message, "Error"); }
+  e.target.value = "";
+});
+$("#btnLogout").addEventListener("click", async () => { await api("POST", "/api/logout").catch(() => {}); location.reload(); });
+
+// ───────── 啟動 ─────────
+(async () => {
+  try {
+    const st = await api("GET", "/api/auth-state");
+    if (!st.authorized) { showLogin(); return; }
+  } catch (e) { renderChips(e.message); }
+  await refresh();
+  loadSettings();
+  pollEvents();
+})();
+setInterval(() => { if (!document.hidden || S.apps.some(a => a.state === "Failed")) refresh(); }, 1000);
+setInterval(pollOutput, 1000);
+setInterval(pollEvents, 2000);
+</script>
+</body>
+</html>

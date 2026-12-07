@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ]; then
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+  cat <<'MSG'
+
+ProcessKeeper 已安裝。
+  • 開啟視窗：應用程式選單中的「ProcessKeeper」，或執行 processkeeper gui
+  • 網頁管理介面：http://127.0.0.1:5763（管理器執行中即可開啟）
+  • 設定開機自動啟動（用你自己的帳號執行，不要加 sudo）：processkeeper install-service
+  • 設定與記錄存在各使用者的 ~/.config/processkeeper
+  • 說明：processkeeper help
+
+MSG
+fi
+exit 0

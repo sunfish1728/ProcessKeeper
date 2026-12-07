@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>ProcessKeeper</AssemblyName>
+    <RootNamespace>ProcessKeeper.App</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.1.0</Version>
+    <Product>ProcessKeeper 程式守護管家</Product>
+    <Company>ProcessKeeper</Company>
+    <Description>Windows 程式 / 腳本管理器</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ProcessKeeper.Core\ProcessKeeper.Core.csproj" />
+    <ProjectReference Include="..\ProcessKeeper.Web\ProcessKeeper.Web.csproj" />
+  </ItemGroup>
+</Project>

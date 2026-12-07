@@ -1,0 +1,51 @@
+# 在 GitHub 網頁上「發布 Release」後，自動建置所有版本並把檔案附加到那個 Release。
+# 也可以到 Actions →「建置並附加發布檔案」→ Run workflow 手動建置（檔案在執行結果頁面下方 Artifacts）。
+name: 建置並附加發布檔案
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 安裝 NSIS（Windows 安裝程式用）
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: 自我測試 + 建置全部版本
+        run: ./build.sh
+
+      - name: 整理檔名
+        run: |
+          V=$(grep -m1 '^VER=' build.sh | cut -d= -f2)
+          mkdir up
+          cp "dist/ProcessKeeper_Setup_$V.exe" up/
+          cp dist/windows/ProcessKeeper.exe "up/ProcessKeeper_Portable_$V.exe"
+          cp "dist/processkeeper_${V}_amd64.deb" "dist/processkeeper_${V}_arm64.deb" up/
+          cp dist/ProcessKeeper_Linux_x64.tar.gz "up/ProcessKeeper_Linux_x64_$V.tar.gz"
+          cp dist/ProcessKeeper_Linux_arm64.tar.gz "up/ProcessKeeper_Linux_arm64_$V.tar.gz"
+          ls -la up
+
+      - name: 附加到 Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" up/* --clobber
+
+      - name: 手動執行時，提供下載
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProcessKeeper
+          path: up/

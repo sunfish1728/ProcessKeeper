@@ -55,6 +55,8 @@ build.sh / build.bat
 ## GitHub 倉庫
 - https://github.com/sunfish1728/ProcessKeeper（使用者的倉庫，2026-12-07 起使用）。雲端工作環境 clone 在 /home/user/processkeeper。
 - **每次完成工作都要 commit 並推上去**，避免再次遺失。
+- 1.1.0 已合併進 `main`（2026-12-07），之後直接在 `main` 上工作並推送。
+- **commit 訊息不要加任何 Claude 屬名**（不要 Co-Authored-By: Claude、Claude-Session 之類），使用者要求。
 
 ## 其他關鍵技術決定（沿用 1.0.0）
 - 狀態機：Stopped / Waiting / Running / Stopping / Restarting / Exited / Failed，所有狀態變化在 `_sync` 鎖內；Supervisor 每秒 tick。
@@ -102,4 +104,3 @@ export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet   # 雲端容器裡 SDK �
 ## 以後可以做
 - 逐步整理反編譯出來的程式碼（加註解、改變數名）。
 - 網頁介面支援 HTTPS。
-- 推到 GitHub（需要修好 GitHub 連線）。
